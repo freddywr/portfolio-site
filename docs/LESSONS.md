@@ -10,6 +10,7 @@ Prune once a month: delete entries that no longer apply.
 - Date: YYYY-MM-DD
 -->
 
-(none yet)
-- 21 Dec: canvas `measureText().actualBoundingBoxLeft` returned 0 for League Gothic "V" although the ink starts 3px in at 180px, so big titles sat off the margin. Fix: draw the first letter off-screen at the real font size and scan the pixels for where the ink starts, then pull the title left by that much. Re-run on resize.
-- 21 Dec: "aligned" means ink edges, not boxes. Measure with the background hidden at 1440 / 1000 / 390: left ink of every title on the margin, rows share a top line and a baseline, right-edge items end on the same column.
+## Align by measured ink, not by element boxes
+- Why: Fred flagged hero alignment three times on 21 Dec. Boxes lined up but letters didn't: League Gothic "V" starts 3px inside its box at 180px, and `measureText().actualBoundingBoxLeft` reported 0, so it can't be trusted.
+- When: any big title, header row or edge-aligned label. Pull titles left by the ink offset found by drawing the first letter off-screen and scanning pixels; re-run on resize. In reviews, hide the background and measure ink at 1440 / 1000 / 390: titles' left ink on the margin, rows share a top line and a baseline, right-edge items end on one column. More than 1px off is a bug.
+- Date: 2026-12-21
