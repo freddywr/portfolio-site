@@ -15,16 +15,23 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Only one Claude session works in this repo at a time.
 
 ## Design rules (measured from the inspo sites, Dec 2026)
-- Corner radius: 0 everywhere. No pills, no rounded buttons, no cards.
-- Background is dark. Text is off-white. One accent: deep burgundy `--accent` used sparingly (hover and active states, one or two marks), never as a fill.
-- Type: system Helvetica stack (`"Helvetica Neue", Helvetica, Arial, sans-serif`) for body and UI. League Gothic (free, self-hosted) for big titles in caps. Optional IBM Plex Mono for small labels. No other fonts.
+- Corner radius: 0 everywhere. No pills, no rounded buttons, no cards. Exception: the About page copies the old site's About cards almost exactly (Fred, 21 Dec): same 3 columns, card order, sizes and contents, 1px borders, square corners. 2 columns at tablet, 1 on phones.
+- Background is black. Text is off-white, plus two greys. One accent: red `#DA4A50` (Fred, 21 Dec: brightened from #C0353F so 13px text passes AA), only on the pulsing dot, director names and the current role in About > Experience (Fred, 21 Dec). Titles and the progress bar stay off-white.
+- Type: two fonts. System Helvetica stack (`"Helvetica Neue", Helvetica, Arial, sans-serif`) for body, UI and labels. League Gothic (free, self-hosted) for big titles in caps. No gothic/blackletter (Fred dropped it, 21 Dec). No mono, no other fonts.
 - Display titles in caps with tight tracking, -0.02em to -0.085em, line-height 0.8 to 1.0. Labels 10 to 13px.
-- Work grid: 16:9 tiles, 3 columns on desktop, gap 4 to 13px, page margin 12 to 26px.
-- Motion: opacity and transform only, 0.3 to 0.5s ease-out. No bounce or spring easing. Respect `prefers-reduced-motion`.
-- Moving grain background is kept from the old site, but subtle and cheap (CSS or a small canvas, no video).
+- Work tiles follow the SLAPS hierarchy: brand name big, film title small (75% white) above it, both bottom-left over the thumbnail on a bottom-up scrim. Nothing under the tile. Full-width tiles on phones.
+- Home slides too: client name biggest, film title smaller below it, then "Director <name>" as a label.
+- Copy: only Fred's own words, taken from his current site or his messages. Never invent taglines or CTAs.
+- Spacing snaps to 8 / 16 / 24 / 48 / 96 / 160px.
+- Alignment (Fred, 21 Dec): every left text edge sits on the page margin or a work-grid column line. Items in one row share one top line. Nothing floats on its own.
+- Check alignment by measuring, not by eye: in each review, measure where the letters actually start (top and left) at 1440, 1000 and 390px. Anything more than 2px off its line is a bug.
+- Work grid: 16:9 tiles, 3 columns on desktop, gap 12px, page margin 12 to 26px. The About cards use the same columns and 12px gap, so their edges sit on the Work grid lines (Fred, 21 Dec: split the difference between the old 24px and 6px).
+- Motion: opacity and transform only, 0.3 to 0.5s ease-out. Exception: the old site's scramble-in text on labels (Fred, 21 Dec). No bounce or spring easing. Respect `prefers-reduced-motion`.
+- Moving grain on the black background, matching the old site: black/white noise, 3 frames at 150ms, tiled at 240px, opacity 0.06 (Fred, 21 Dec: 0.1 looked like flashing), blend lighten, behind content. Drawn in code (no GIF).
 
 ## Never do (enforced by `scripts/check-design.mjs` where possible)
-- No Inter, Roboto, Geist or Poppins. No gradients, box-shadows, glassmorphism or backdrop blur.
+- No Inter, Roboto, Geist or Poppins. No box-shadows, glassmorphism or backdrop blur.
+- No gradients, except black-to-transparent readability scrims behind titles on video and thumbnails (Fred, 21 Dec).
 - No new npm packages without Fred's OK. List the package and its reason in the PR.
 - No GIFs. Hover clips are MP4 (720p, about 2.5 Mbps, under 2 MB). Stills are under 300 KB.
 - No secrets in code or chat. `.env*` files are never committed or read.
@@ -32,11 +39,11 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - No uniform "card grid with icon + heading + blurb" sections. No centring everything.
 
 ## Structure (planned)
-- Loader: a fun intro (dot portrait or a 3D gothic "F"), skippable, under 3s, shown once per visit.
-- Home: 5 to 7 featured films, full-screen MP4, title / client / director, progress counter "01 / 07".
-- Menu: big WORK / ABOUT / CONTACT overlay.
+- Loader: on hold (Fred, 21 Dec). If it comes back: skippable, under 3s, once per visit.
+- Home: 7 featured films, full-screen MP4, client / title / director, counter "01 / 07". Films are sticky screens: normal scrolling pushes the next one up over the last, with gentle snapping (no wheel hijacking: it felt sticky). After 6s the page glides to the next film; it stops at 07, then scroll carries on to Work. Down arrow and time + temperature in the details, like the old site.
+- Menu: big WORK / ABOUT / PLAYGROUND / CONTACT overlay.
 - Work: a wall of hover clips. Click opens Vimeo.
-- About: Ned-style bio panel, plus clients, testimonials and an archive table.
+- About: a copy of the old site's About cards (square corners), minus the 2011 IT certificates and the Tools card (Fred, 21 Dec), plus clients and testimonials.
 
 ## Commands
 - `npm run dev`: local site

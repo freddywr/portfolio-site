@@ -13,11 +13,22 @@ const RULES = [
   { name: "non-zero corner radius (rule: radius 0, no pills)",
     re: /border(?:-[a-z]+)*-radius\s*:\s*(?!0(?:px|rem|em|%)?\s*[;!}]|0\s*$)|borderRadius\s*:\s*(?!0\b|["']0(?:px)?["'])|\brounded(?!-none\b)(?:-[a-z0-9[\]]+)?(?![\w-])/gi },
   { name: "banned font (Inter/Roboto/Geist/Poppins)", re: /\b(Inter|Roboto|Geist|Poppins)\b/g },
-  { name: "gradient", re: /\b(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(|\bbg-gradient-/g },
+  { name: "gradient (only black-to-transparent readability scrims are allowed)", test: badGradient },
   { name: "shadow", re: /\bbox-shadow\s*:\s*(?!none)|\bboxShadow\s*:|\bshadow-(?!none)[a-z0-9]/gi },
   { name: "glass / backdrop blur", re: /backdrop-filter\s*:\s*(?!none)|backdropFilter|\bbackdrop-blur/gi },
   { name: "bounce/spring easing", re: /\b(?:bounce|elastic|spring)\b|cubic-bezier\([^)]*(?:-\d|\b1\.\d)/gi },
 ];
+
+// Gradients: banned, except readability scrims whose every colour is black or transparent
+// (Fred, 21 Dec 2026: dark fade behind titles). Tailwind bg-gradient-* stays banned.
+function badGradient(line) {
+  if (/\bbg-gradient-/.test(line)) return true;
+  const calls = line.match(/(?:repeating-)?(?:linear|radial|conic)-gradient\s*\((?:[^()]|\([^()]*\))*\)/gi) || [];
+  return calls.some(c => {
+    const colours = c.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}\b|\b(?:black|transparent|white|red|blue|green|[a-z]+(?=\s*\d*%?\s*[,)]))\b/gi) || [];
+    return colours.some(col => !/^(?:rgba?\(\s*0\s*,\s*0\s*,\s*0\s*(?:,\s*[\d.]+\s*)?\)|#0{3}(?:0{3})?(?:[0-9a-f]{2})?|black|transparent|to|bottom|top|left|right|deg|in|at|circle|ellipse|closest|farthest|side|corner)$/i.test(col.trim()));
+  });
+}
 
 const errors = [], warnings = [];
 function walk(dir) {
@@ -35,7 +46,7 @@ function walk(dir) {
     if (!CODE.has(ext)) continue;
     const lines = readFileSync(p, "utf8").split("\n");
     lines.forEach((line, i) => {
-      for (const r of RULES) { r.re.lastIndex = 0; if (r.re.test(line)) errors.push(`${rel}:${i + 1}: ${r.name}\n    ${line.trim().slice(0, 120)}`); }
+      for (const r of RULES) { let hit; if (r.test) hit = r.test(line); else { r.re.lastIndex = 0; hit = r.re.test(line); } if (hit) errors.push(`${rel}:${i + 1}: ${r.name}\n    ${line.trim().slice(0, 120)}`); }
     });
   }
 }

@@ -4,6 +4,7 @@
     "next", "react", "react-dom",
     "typescript", "@types/node", "@types/react", "@types/react-dom",
     "eslint", "eslint-config-next", "@eslint/eslintrc",
-    "@playwright/test", "@axe-core/playwright"
+    "@playwright/test", "@axe-core/playwright",
+    "three", "@types/three"
   ]
 }
