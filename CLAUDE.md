@@ -16,7 +16,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 
 ## Design rules (measured from the inspo sites, Dec 2026)
 - Corner radius: 0 everywhere. No pills, no rounded buttons, no cards. Exception: the About page copies the old site's About cards almost exactly (Fred, 21 Dec): same 3 columns, card order, sizes and contents, 1px borders, square corners. 2 columns at tablet, 1 on phones.
-- Background is black. Text is off-white, plus two greys. One accent: burgundy `#C0353F` (Fred, 21 Dec), only on the pulsing dot, director names and the current role in About > Experience (Fred, 21 Dec). Titles and the progress bar stay off-white.
+- Background is black. Text is off-white, plus two greys. One accent: red `#DA4A50` (Fred, 21 Dec: brightened from #C0353F so 13px text passes AA), only on the pulsing dot, director names and the current role in About > Experience (Fred, 21 Dec). Titles and the progress bar stay off-white.
 - Type: two fonts. System Helvetica stack (`"Helvetica Neue", Helvetica, Arial, sans-serif`) for body, UI and labels. League Gothic (free, self-hosted) for big titles in caps. No gothic/blackletter (Fred dropped it, 21 Dec). No mono, no other fonts.
 - Display titles in caps with tight tracking, -0.02em to -0.085em, line-height 0.8 to 1.0. Labels 10 to 13px.
 - Work tiles follow the SLAPS hierarchy: brand name big, film title small (75% white) above it, both bottom-left over the thumbnail on a bottom-up scrim. Nothing under the tile. Full-width tiles on phones.
