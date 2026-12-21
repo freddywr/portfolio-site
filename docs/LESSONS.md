@@ -11,3 +11,5 @@ Prune once a month: delete entries that no longer apply.
 -->
 
 (none yet)
+- 21 Dec: canvas `measureText().actualBoundingBoxLeft` returned 0 for League Gothic "V" although the ink starts 3px in at 180px, so big titles sat off the margin. Fix: draw the first letter off-screen at the real font size and scan the pixels for where the ink starts, then pull the title left by that much. Re-run on resize.
+- 21 Dec: "aligned" means ink edges, not boxes. Measure with the background hidden at 1440 / 1000 / 390: left ink of every title on the margin, rows share a top line and a baseline, right-edge items end on the same column.
