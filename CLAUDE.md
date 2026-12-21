@@ -16,8 +16,8 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 
 ## Design rules (measured from the inspo sites, Dec 2026)
 - Corner radius: 0 everywhere. No pills, no rounded buttons, no cards. Exception: the About page copies the old site's About cards almost exactly (Fred, 21 Dec): same 3 columns, card order, sizes and contents, 1px borders, square corners. 2 columns at tablet, 1 on phones.
-- Background is black. Text is off-white, plus two greys. One accent: burgundy `#C0353F` (Fred, 21 Dec), only on the gothic F, the pulsing dot, the progress bar and director names. Titles stay off-white.
-- Type: three fonts. System Helvetica stack (`"Helvetica Neue", Helvetica, Arial, sans-serif`) for body, UI and labels. League Gothic (free, self-hosted) for big titles in caps. UnifrakturMaguntia (free, OFL, self-hosted) only for the red F and at most one short word per big headline (Fred, 21 Dec). No mono, no other fonts.
+- Background is black. Text is off-white, plus two greys. One accent: burgundy `#C0353F` (Fred, 21 Dec), only on the pulsing dot and director names. Titles and the progress bar stay off-white.
+- Type: two fonts. System Helvetica stack (`"Helvetica Neue", Helvetica, Arial, sans-serif`) for body, UI and labels. League Gothic (free, self-hosted) for big titles in caps. No gothic/blackletter (Fred dropped it, 21 Dec). No mono, no other fonts.
 - Display titles in caps with tight tracking, -0.02em to -0.085em, line-height 0.8 to 1.0. Labels 10 to 13px.
 - Work tiles follow the SLAPS hierarchy: brand name big, film title small (75% white) above it, both bottom-left over the thumbnail on a bottom-up scrim. Nothing under the tile. Full-width tiles on phones.
 - Home slides too: client name biggest, film title smaller below it, then "Director <name>" as a label.
@@ -39,11 +39,11 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - No uniform "card grid with icon + heading + blurb" sections. No centring everything.
 
 ## Structure (planned)
-- Loader: a fun intro (dot portrait or a 3D gothic "F"), skippable, under 3s, shown once per visit.
-- Home: 5 to 7 featured films, full-screen MP4, title / client / director, progress counter "01 / 07".
-- Menu: big WORK / ABOUT / CONTACT overlay.
+- Loader: on hold (Fred, 21 Dec). If it comes back: skippable, under 3s, once per visit.
+- Home: 7 featured films, full-screen MP4, client / title / director, counter "01 / 07". Next film pushes up from below after 6s, or on one scroll / swipe / arrow key; after 07 the page scrolls on to Work.
+- Menu: big WORK / ABOUT / PLAYGROUND / CONTACT overlay.
 - Work: a wall of hover clips. Click opens Vimeo.
-- About: a copy of the old site's About cards (square corners), plus clients and testimonials.
+- About: a copy of the old site's About cards (square corners), minus the 2011 IT certificates and the Tools card (Fred, 21 Dec), plus clients and testimonials.
 
 ## Commands
 - `npm run dev`: local site
