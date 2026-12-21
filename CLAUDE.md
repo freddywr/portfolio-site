@@ -20,6 +20,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Type: two fonts only. System Helvetica stack (`"Helvetica Neue", Helvetica, Arial, sans-serif`) for body, UI and labels. League Gothic (free, self-hosted) for big titles in caps. No mono, no other fonts.
 - Display titles in caps with tight tracking, -0.02em to -0.085em, line-height 0.8 to 1.0. Labels 10 to 13px.
 - Work tiles follow the SLAPS hierarchy: brand name big, film title small above it, both over the thumbnail. Nothing under the tile. Full-width tiles on phones.
+- Home slides too: client name biggest, film title smaller below it, then "Director <name>" as a label.
 - Copy: only Fred's own words, taken from his current site or his messages. Never invent taglines or CTAs.
 - Spacing snaps to 8 / 16 / 24 / 48 / 96 / 160px.
 - Work grid: 16:9 tiles, 3 columns on desktop, gap 4 to 13px, page margin 12 to 26px.
