@@ -25,7 +25,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Spacing snaps to 8 / 16 / 24 / 48 / 96 / 160px.
 - Alignment (Fred, 21 Dec): every left text edge sits on the page margin or a work-grid column line. Items in one row share one top line. Nothing floats on its own.
 - Check alignment by measuring, not by eye: in each review, measure where the letters actually start (top and left) at 1440, 1000 and 390px. Anything more than 2px off its line is a bug.
-- Work grid: 16:9 tiles, 3 columns on desktop, gap 4 to 13px, page margin 12 to 26px.
+- Work grid: 16:9 tiles, 3 columns on desktop, gap 12px, page margin 12 to 26px. The About cards use the same columns and 12px gap, so their edges sit on the Work grid lines (Fred, 21 Dec: split the difference between the old 24px and 6px).
 - Motion: opacity and transform only, 0.3 to 0.5s ease-out. Exception: the old site's scramble-in text on labels (Fred, 21 Dec). No bounce or spring easing. Respect `prefers-reduced-motion`.
 - Moving grain on the black background, matching the old site: black/white noise, 3 frames at 150ms, tiled at 240px, opacity 0.06 (Fred, 21 Dec: 0.1 looked like flashing), blend lighten, behind content. Drawn in code (no GIF).
 
