@@ -15,7 +15,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Only one Claude session works in this repo at a time.
 
 ## Design rules (measured from the inspo sites, Dec 2026)
-- Corner radius: 0 everywhere. No pills, no rounded buttons, no cards.
+- Corner radius: 0 everywhere. No pills, no rounded buttons, no cards. Exception: the About page is a bento grid (Fred, 21 Dec): square boxes, 1px borders, one shared grid so every edge lines up, gaps and padding scale with the window, 3 / 2 / 1 columns.
 - Background is black. Text is off-white, plus two greys. No accent colour for now (Fred, 21 Dec: no burgundy).
 - Type: two fonts only. System Helvetica stack (`"Helvetica Neue", Helvetica, Arial, sans-serif`) for body, UI and labels. League Gothic (free, self-hosted) for big titles in caps. No mono, no other fonts.
 - Display titles in caps with tight tracking, -0.02em to -0.085em, line-height 0.8 to 1.0. Labels 10 to 13px.
