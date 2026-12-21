@@ -16,15 +16,19 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 
 ## Design rules (measured from the inspo sites, Dec 2026)
 - Corner radius: 0 everywhere. No pills, no rounded buttons, no cards.
-- Background is dark. Text is off-white. One accent: deep burgundy `--accent` used sparingly (hover and active states, one or two marks), never as a fill.
-- Type: system Helvetica stack (`"Helvetica Neue", Helvetica, Arial, sans-serif`) for body and UI. League Gothic (free, self-hosted) for big titles in caps. Optional IBM Plex Mono for small labels. No other fonts.
+- Background is black. Text is off-white, plus two greys. No accent colour for now (Fred, 21 Dec: no burgundy).
+- Type: two fonts only. System Helvetica stack (`"Helvetica Neue", Helvetica, Arial, sans-serif`) for body, UI and labels. League Gothic (free, self-hosted) for big titles in caps. No mono, no other fonts.
 - Display titles in caps with tight tracking, -0.02em to -0.085em, line-height 0.8 to 1.0. Labels 10 to 13px.
+- Work tiles follow the SLAPS hierarchy: brand name big, film title small above it, both over the thumbnail. Nothing under the tile. Full-width tiles on phones.
+- Copy: only Fred's own words, taken from his current site or his messages. Never invent taglines or CTAs.
+- Spacing snaps to 8 / 16 / 24 / 48 / 96 / 160px.
 - Work grid: 16:9 tiles, 3 columns on desktop, gap 4 to 13px, page margin 12 to 26px.
 - Motion: opacity and transform only, 0.3 to 0.5s ease-out. No bounce or spring easing. Respect `prefers-reduced-motion`.
-- Moving grain background is kept from the old site, but subtle and cheap (CSS or a small canvas, no video).
+- Moving grain on the black background, matching the old site: black/white noise, 3 frames at 150ms, tiled at 240px, opacity 0.1, blend lighten, behind content. Drawn in code (no GIF).
 
 ## Never do (enforced by `scripts/check-design.mjs` where possible)
-- No Inter, Roboto, Geist or Poppins. No gradients, box-shadows, glassmorphism or backdrop blur.
+- No Inter, Roboto, Geist or Poppins. No box-shadows, glassmorphism or backdrop blur.
+- No gradients, except black-to-transparent readability scrims behind titles on video and thumbnails (Fred, 21 Dec).
 - No new npm packages without Fred's OK. List the package and its reason in the PR.
 - No GIFs. Hover clips are MP4 (720p, about 2.5 Mbps, under 2 MB). Stills are under 300 KB.
 - No secrets in code or chat. `.env*` files are never committed or read.
