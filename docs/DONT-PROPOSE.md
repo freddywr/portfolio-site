@@ -1,0 +1,7 @@
+# Don't propose again
+
+Ideas Fred has already said no to. Don't bring them back unless Fred asks.
+
+- Project detail pages for each film (21 Dec 2026: the Vimeo overlay is enough for now).
+- Paid fonts (21 Dec 2026: free system Helvetica + League Gothic).
+- Homepage stat counters such as "662 TV commercials" (21 Dec 2026: no place for them in the SLAPS style).

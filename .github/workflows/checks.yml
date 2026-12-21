@@ -1,0 +1,28 @@
+name: checks
+# Runs on every pull request and every push to main. A red result means: don't merge.
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Design rules (radius 0, no banned fonts, no gradients/shadows, asset sizes, approved packages)
+        run: node scripts/check-design.mjs
+      - name: Install
+        if: hashFiles('package-lock.json') != ''
+        run: npm ci
+      - name: Lint, typecheck, build
+        if: hashFiles('package-lock.json') != ''
+        run: npm run check
+      - name: Mobile + accessibility tests (390px and 1440px, axe)
+        if: hashFiles('playwright.config.ts') != ''
+        run: npx playwright install --with-deps chromium && npm run test:e2e

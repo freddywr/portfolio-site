@@ -1,0 +1,9 @@
+{
+  "_note": "Every npm package must be listed here. Adding one needs Fred's OK, with the reason written in the PR.",
+  "packages": [
+    "next", "react", "react-dom",
+    "typescript", "@types/node", "@types/react", "@types/react-dom",
+    "eslint", "eslint-config-next", "@eslint/eslintrc",
+    "@playwright/test", "@axe-core/playwright"
+  ]
+}
