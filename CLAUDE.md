@@ -16,7 +16,8 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 
 ## Design rules (measured from the inspo sites, Dec 2026)
 - Corner radius: 0 everywhere. No pills, no rounded buttons, no cards. Exception: the About page copies the old site's About cards almost exactly (Fred, 21 Dec): same 3 columns, card order, sizes and contents, 1px borders, square corners. 2 columns at tablet, 1 on phones.
-- Background is black. Text is off-white, plus two greys. One accent: red `#DA4A50` (Fred, 21 Dec: brightened from #C0353F so 13px text passes AA), only on the pulsing dot, director names and the current role in About > Experience (Fred, 21 Dec). Titles and the progress bar stay off-white.
+- Background is black by default. A light mode toggle sits left of the menu button (Fred, 21 Dec): off-white #f2f1ee page, near-black text, red #B8323A; films and work tiles stay dark. The choice is remembered per device.
+- Dark mode: Text is off-white, plus two greys. One accent: red `#DA4A50` (Fred, 21 Dec: brightened from #C0353F so 13px text passes AA), only on the pulsing dot, director names and the current role in About > Experience (Fred, 21 Dec). Titles and the progress bar stay off-white.
 - Type: two fonts. System Helvetica stack (`"Helvetica Neue", Helvetica, Arial, sans-serif`) for body, UI and labels. League Gothic (free, self-hosted) for big titles in caps. No gothic/blackletter (Fred dropped it, 21 Dec). No mono, no other fonts.
 - Display titles in caps with tight tracking, -0.02em to -0.085em, line-height 0.8 to 1.0. Labels 10 to 13px.
 - Work tiles follow the SLAPS hierarchy: brand name big, film title small (75% white) above it, both bottom-left over the thumbnail on a bottom-up scrim. Nothing under the tile. Full-width tiles on phones.
@@ -40,7 +41,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 
 ## Structure (planned)
 - Loader: on hold (Fred, 21 Dec). If it comes back: skippable, under 3s, once per visit.
-- Home: 7 featured films, full-screen MP4, client / title / director, counter "01 / 07". Films are sticky screens: the next one pushes up over the last. After 6s the page glides to the next film; it stops at 07, then scroll carries on to Work. Any scroll on a film moves exactly one film (no landing halfway). Details: one line of small caps, no labels ("UK · time, temp" and the Storm + Shelter line), top on the name's line; none on phones. Down arrow. Name and title are not scrambled (Fred, 21 Dec).
+- Home: 7 featured films, full-screen MP4, client / title / director, counter "01 / 07". Films are sticky screens: the next one pushes up over the last. After 6s the page glides to the next film; it stops at 07, then scroll carries on to Work. Any scroll on a film moves exactly one film (no landing halfway). Details: one line of small caps from the column 2 line, "UK · 23:54 · 4°C" then the red dot and "Making Cool Sh*t at Storm + Shelter" (no GMT, no labels), top on the name's line; none on phones. Down arrow. Name and title are not scrambled (Fred, 21 Dec).
 - Menu: big WORK / ABOUT / PLAYGROUND / CONTACT overlay.
 - Work: a wall of hover clips. Click opens Vimeo.
 - About: a copy of the old site's About cards (square corners), minus the 2011 IT certificates and the Tools card (Fred, 21 Dec), plus clients and testimonials.
