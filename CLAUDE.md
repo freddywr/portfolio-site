@@ -25,7 +25,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Spacing snaps to 8 / 16 / 24 / 48 / 96 / 160px.
 - Alignment (Fred, 21 Dec): every left text edge sits on the page margin or a work-grid column line. Items in one row share one top line. Nothing floats on its own.
 - Check alignment by measuring, not by eye: in each review, measure where the letters actually start (top and left) at 1440, 1000 and 390px. Anything more than 2px off its line is a bug.
-- Work grid: 16:9 tiles, 3 columns on desktop, gap 12px, page margin 12 to 26px. The About cards use the same columns and 12px gap, so their edges sit on the Work grid lines (Fred, 21 Dec: split the difference between the old 24px and 6px).
+- Work grid: 16:9 tiles, 3 columns on desktop, gap 6px, page margin 12 to 26px. The About cards use the same columns and 6px gap, so their edges sit on the Work grid lines (Fred, 21 Dec).
 - Motion: opacity and transform only, 0.3 to 0.5s ease-out. Exception: the old site's scramble-in text on labels (Fred, 21 Dec). No bounce or spring easing. Respect `prefers-reduced-motion`.
 - Moving grain on the black background, matching the old site: black/white noise, 3 frames at 150ms, tiled at 240px, opacity 0.06 (Fred, 21 Dec: 0.1 looked like flashing), blend lighten, behind content. Drawn in code (no GIF).
 
@@ -40,7 +40,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 
 ## Structure (planned)
 - Loader: on hold (Fred, 21 Dec). If it comes back: skippable, under 3s, once per visit.
-- Home: 7 featured films, full-screen MP4, client / title / director, counter "01 / 07". Films are sticky screens: normal scrolling pushes the next one up over the last, with gentle snapping (no wheel hijacking: it felt sticky). After 6s the page glides to the next film; it stops at 07, then scroll carries on to Work. Down arrow and time + temperature in the details, like the old site.
+- Home: 7 featured films, full-screen MP4, client / title / director, counter "01 / 07". Films are sticky screens: the next one pushes up over the last. After 6s the page glides to the next film; it stops at 07, then scroll carries on to Work. Any scroll on a film moves exactly one film (no landing halfway). Details: one line of small caps, no labels ("UK · time, temp" and the Storm + Shelter line), top on the name's line; none on phones. Down arrow. Name and title are not scrambled (Fred, 21 Dec).
 - Menu: big WORK / ABOUT / PLAYGROUND / CONTACT overlay.
 - Work: a wall of hover clips. Click opens Vimeo.
 - About: a copy of the old site's About cards (square corners), minus the 2011 IT certificates and the Tools card (Fred, 21 Dec), plus clients and testimonials.
