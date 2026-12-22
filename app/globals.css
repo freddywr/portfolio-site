@@ -210,6 +210,43 @@ ul { list-style: none; }
   [data-theme="light"] .film:last-child .director { top: auto; bottom: calc(var(--margin) + var(--s3) + 3px + var(--run)); }
 }
 
+/* ---- Work wall ---- */
+/* The tiles and the player stay dark in light mode, because their text sits on footage. */
+/* The scroll margin makes links land with the first row just under the header, past the last film's fade. */
+.work { padding: var(--s6) var(--margin) 0; scroll-margin-top: calc(72px - var(--s6)); }
+.wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.tile { --ink: #f2f1ee; position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #111; color: var(--ink); text-align: left; }
+button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
+.tile img, .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tile img { transition: transform 0.5s var(--ease); }
+.tile video { opacity: 0; transition: opacity 0.3s var(--ease); }
+.tile video.live { opacity: 1; }
+.tile::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.35s var(--ease); background: linear-gradient(to top, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.2) 45%, rgba(0, 0, 0, 0) 70%); }
+.tile .names { position: absolute; z-index: 1; left: var(--s2); right: var(--s2); bottom: var(--s2); opacity: 0; transform: translateY(6px); transition: opacity 0.35s var(--ease), transform 0.35s var(--ease); }
+.tile .names .display { display: block; }
+.tile .film-title { font-size: 24px; line-height: 1; color: rgba(242, 241, 238, 0.75); }
+.tile .brand { font-size: 64px; }
+.tile:is(:hover, :focus-visible) img { transform: scale(1.02); }
+.tile:is(:hover, :focus-visible)::after, .tile:is(:hover, :focus-visible) .names { opacity: 1; transform: none; }
+/* No picture yet: the names always show, so it's clear which film is waiting for one. */
+.tile:has(.miss) .names { opacity: 1; transform: none; }
+@media (hover: none) { .tile .names, .tile::after { opacity: 1; transform: none; } }
+@media (max-width: 1000px) { .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .wall { grid-template-columns: minmax(0, 1fr); }
+  .tile .names { left: 12px; bottom: 12px; }
+  .tile .film-title { font-size: 20px; }
+  .tile .brand { font-size: 52px; }
+  .tile::after { background: linear-gradient(to top, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.58) 40%, rgba(0, 0, 0, 0) 80%); }
+}
+
+/* The Vimeo player, over everything. As big as fits, always 16:9, clear of the close button. */
+.player { width: 100%; max-width: none; height: 100dvh; max-height: none; border: 0; background: #000; color: #f2f1ee; opacity: 0; transition: opacity 0.3s var(--ease), overlay 0.3s allow-discrete, display 0.3s allow-discrete; }
+.player[open] { opacity: 1; display: grid; place-items: center; }
+@starting-style { .player[open] { opacity: 0; } }
+.player::backdrop { background: none; }
+.player iframe { width: min(100vw - 2 * var(--margin), (100dvh - 116px) * 16 / 9); aspect-ratio: 16 / 9; border: 0; background: #111; }
+
 /* ---- Footer ---- */
 .foot { padding: var(--s6) var(--margin) var(--s3); }
 .foot .big { display: block; text-align: left; font-size: clamp(72px, 11vw, 180px); transition: opacity 0.35s var(--ease); }

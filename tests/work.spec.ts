@@ -1,0 +1,98 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import { vimeoPlayer } from "../content/vimeo";
+import { work } from "../content/work";
+
+test("the menu goes to the Work wall, which shows every film", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "Work" }).click();
+  const tiles = page.locator(".tile");
+  await expect(tiles).toHaveCount(work.length);
+  await expect(tiles.first()).toBeInViewport();
+  for (const [i, { title, client }] of work.entries()) await expect(tiles.nth(i)).toContainText(`${title} ${client}`);
+  await expect(page.locator(".work").getByText("Image missing")).toHaveCount(work.filter((project) => !project.still).length);
+});
+
+test("a film opens in the Vimeo player, and Escape hands focus back to its tile", async ({ page }) => {
+  // Vimeo itself is stood in for, so this checks our side only.
+  await page.route("https://player.vimeo.com/**", (route) => route.fulfill({ contentType: "text/html", body: "<title>Film</title>" }));
+  await page.goto("/#work");
+  // A tile without a Vimeo link must not pretend to be a button.
+  const linked = work.filter((project) => project.vimeo);
+  await expect(page.locator("button.tile")).toHaveCount(linked.length);
+  await expect(page.locator(".player iframe")).toHaveCount(0);
+  for (const { title, client, vimeo } of linked) {
+    const tile = page.getByRole("button", { name: `${title} ${client}` });
+    const player = page.getByRole("dialog", { name: `${title}, ${client}` });
+    await tile.press("Enter");
+    await expect(player.locator("iframe")).toHaveAttribute("src", vimeoPlayer(vimeo!));
+    await player.getByRole("button", { name: "Close film" }).focus();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".player iframe")).toHaveCount(0); // the film stops
+    await expect(tile).toBeFocused();
+  }
+});
+
+test("Vimeo links are turned into player links", () => {
+  const start = "https://player.vimeo.com/video/123456";
+  expect(vimeoPlayer("https://vimeo.com/123456")).toBe(`${start}?autoplay=1&dnt=1`);
+  expect(vimeoPlayer("https://vimeo.com/123456/ab12cd?share=copy")).toBe(`${start}?h=ab12cd&autoplay=1&dnt=1`);
+  expect(vimeoPlayer("https://player.vimeo.com/video/123456?h=ab12cd")).toBe(`${start}?h=ab12cd&autoplay=1&dnt=1`);
+  expect(() => vimeoPlayer("https://vimeo.com/fred")).toThrow();
+  expect(() => vimeoPlayer("https://notvimeo.com/123456")).toThrow();
+});
+
+test("the arrow on the last film carries on to the Work wall", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".bar i").first()).toHaveClass(/on|done/);
+  await page.locator(".film").last().evaluate((film) => scrollTo(0, (film as HTMLElement).offsetHeight * 2));
+  await expect(page.locator(".film").last()).toHaveClass(/on/);
+  await page.getByRole("button", { name: "Next" }).press("Enter"); // it never stops nudging, so a click would wait forever
+  await expect.poll(() => page.locator(".tile").first().evaluate((tile) => Math.round(tile.getBoundingClientRect().top))).toBe(72);
+});
+
+for (const theme of ["dark", "light"] as const) {
+  test(`Work has no accessibility problems, ${theme}`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+    await page.goto("/#work");
+    const { violations } = await new AxeBuilder({ page }).include(".work").analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+  });
+}
+
+for (const [width, columns] of [[320, 1], [390, 1], [1000, 2], [1440, 3]] as const) {
+  test(`the wall is ${columns} across at ${width}px, on the page margin`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/#work");
+    await page.evaluate(() => document.fonts.ready);
+    const wall = await page.evaluate(() => {
+      const tiles = [...document.querySelectorAll(".tile")].map((tile) => tile.getBoundingClientRect());
+      const margin = parseFloat(getComputedStyle(document.querySelector(".work")!).paddingLeft);
+      const row = tiles.filter((tile) => Math.abs(tile.top - tiles[0]!.top) < 1);
+      const names = [...document.querySelectorAll<HTMLElement>(".names .display")];
+      return {
+        columns: row.length,
+        left: row[0]!.left - margin,
+        right: document.documentElement.clientWidth - margin - row.at(-1)!.right,
+        gap: row[1] ? row[1].left - row[0]!.right : 6,
+        shape: tiles[0]!.width / tiles[0]!.height,
+        sideways: document.documentElement.scrollWidth - innerWidth,
+        // Measured on the letters: each name must fit on one line, 12px clear of the tile's right edge.
+        cutOff: names.filter((name) => {
+          const letters = document.createRange();
+          letters.selectNodeContents(name);
+          const room = name.closest(".tile")!.getBoundingClientRect().right - letters.getBoundingClientRect().right;
+          return room < 12 || letters.getClientRects().length > 1;
+        }).map((name) => name.textContent),
+      };
+    });
+    expect(wall.columns).toBe(columns);
+    expect(Math.abs(wall.left)).toBeLessThan(1);
+    expect(Math.abs(wall.right)).toBeLessThan(1);
+    expect(wall.gap).toBeCloseTo(6, 0);
+    expect(wall.shape).toBeCloseTo(16 / 9, 1);
+    expect(wall.sideways).toBeLessThanOrEqual(0);
+    expect(wall.cutOff).toEqual([]);
+  });
+}

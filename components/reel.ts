@@ -222,7 +222,7 @@ export function startReel(reel: HTMLElement): () => void {
   };
   const onHint = () => {
     if (current < lastIndex) return glideTo(current + 1);
-    scrollTo({ top: lastStop() + screen(), behavior: reduced ? "auto" : "smooth" });
+    reel.nextElementSibling?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
   };
 
   const events = new AbortController();

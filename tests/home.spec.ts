@@ -75,7 +75,7 @@ test("the header and the bottom line invert against the picture", async ({ page 
 
 test("a film without a picture says so", async ({ page }) => {
   await open(page);
-  await expect(page.getByText("Image missing")).toHaveCount(homeFilms.filter((film) => !film.still).length);
+  await expect(page.locator(".reel").getByText("Image missing")).toHaveCount(homeFilms.filter((film) => !film.still).length);
 });
 
 test("the light/dark choice is remembered", async ({ page }) => {
