@@ -44,6 +44,10 @@ ul { list-style: none; }
 /* Some computers round every letter to a whole pixel, which made the name 11px wider on small screens. This keeps widths exact. */
 .name, .display { text-rendering: geometricPrecision; }
 .display { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: -0.02em; line-height: 0.85; }
+/* Unscrambling text: each random character lies on top of the letter it stands for. */
+.noise { position: relative; }
+.noise > span, .unread { opacity: 0; }
+.noise > i { position: absolute; left: 0; top: 0; font-style: inherit; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---- Grain: black and white noise, 3 frames at 150ms, tiled at 240px ---- */
@@ -58,6 +62,9 @@ ul { list-style: none; }
 .head { position: fixed; inset: 0 0 auto; z-index: 40; display: flex; justify-content: space-between; align-items: flex-start; padding: var(--s2) var(--margin); mix-blend-mode: difference; color: #fff; pointer-events: none; }
 .head a, .head button { pointer-events: auto; }
 .name { font: 400 34px/0.85 var(--display); letter-spacing: -0.02em; text-transform: uppercase; white-space: nowrap; }
+.name { transition: opacity 0.3s var(--ease); }
+.name.under { opacity: 0; pointer-events: none; }
+.name.under:focus-visible { opacity: 1; }
 .name .role { color: rgba(255, 255, 255, 0.75); margin-left: 0.18em; }
 .controls { display: flex; gap: var(--s3); margin-top: 1px; }
 
@@ -101,14 +108,11 @@ ul { list-style: none; }
 .menu::backdrop { background: none; }
 .menu li + li { margin-top: var(--s1); }
 .menu li .display { display: block; width: fit-content; font-size: min(clamp(84px, 13vw, 200px), 21dvh); transition: opacity 0.35s var(--ease); }
-.menu li span.display { color: var(--dim); }
-.menu li small { display: inline-block; margin-left: var(--s2); vertical-align: baseline; }
 .menu ul:has(a:hover) .display:not(:hover) { opacity: 0.3; }
 .menu-close { position: absolute; top: 7px; right: calc(var(--margin) - 6px); width: 44px; height: 44px; }
 .menu-close i { position: absolute; left: 6px; top: 21px; width: 32px; height: 2px; background: currentColor; transform: rotate(45deg); }
 .menu-close i + i { transform: rotate(-45deg); }
 @media (max-width: 600px) {
-  .menu li small { margin-left: var(--s1); }
   .menu-close { top: 5px; right: calc(var(--margin) - 8.5px); }
   .menu-close i { left: 8.5px; width: 27px; }
 }
@@ -176,7 +180,7 @@ ul { list-style: none; }
    Light: the titles are white, so the fade starts beneath them. The film runs on past the screen by one section gap,
    and the overlap is taken back, so nothing on the page moves when the theme changes. */
 :root:not([data-theme="light"]) .film:last-child { background: none; }
-:root:not([data-theme="light"]) .film:last-child :is(img, video) { mask-image: linear-gradient(to top, transparent 0, #000 38%); }
+:root:not([data-theme="light"]) .film:last-child :is(img, video, .miss, .scrim-r) { mask-image: linear-gradient(to top, transparent 0, rgba(0, 0, 0, 0.05) 8%, rgba(0, 0, 0, 0.2) 17%, rgba(0, 0, 0, 0.5) 28%, rgba(0, 0, 0, 0.8) 39%, rgba(0, 0, 0, 0.95) 48%, #000 56%); }
 :root:not([data-theme="light"]) .film:last-child::after { background: linear-gradient(to top, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.45) 22%, rgba(0, 0, 0, 0.25) 55%, rgba(0, 0, 0, 0)); }
 [data-theme="light"] .reel { --run: var(--s6); margin-bottom: calc(-1 * var(--run)); }
 [data-theme="light"] .hud { bottom: var(--run); }
@@ -209,6 +213,188 @@ ul { list-style: none; }
   .director, .film.on .director { writing-mode: horizontal-tb; top: auto; right: var(--margin); bottom: calc(var(--margin) + var(--s3) + 3px); transform: none; line-height: 1; }
   [data-theme="light"] .film:last-child .director { top: auto; bottom: calc(var(--margin) + var(--s3) + 3px + var(--run)); }
 }
+
+/* ---- Work wall ---- */
+/* The tiles and the player stay dark in light mode, because their text sits on footage. */
+/* The scroll margin makes links land with the first row just under the header, past the last film's fade. */
+.work { padding: var(--s6) var(--margin) 0; scroll-margin-top: calc(72px - var(--s6)); }
+.wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.tile { --ink: #f2f1ee; position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #111; color: var(--ink); text-align: left; }
+button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
+.tile img, .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tile img { transition: transform 0.5s var(--ease); }
+.tile video { opacity: 0; transition: opacity 0.3s var(--ease); }
+.tile video.live { opacity: 1; }
+.tile::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.35s var(--ease); background: linear-gradient(to top, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.2) 45%, rgba(0, 0, 0, 0) 70%); }
+.tile .names { position: absolute; z-index: 1; left: var(--s2); right: var(--s2); bottom: var(--s2); opacity: 0; transform: translateY(6px); transition: opacity 0.35s var(--ease), transform 0.35s var(--ease); }
+.tile .names .display { display: block; }
+.tile .film-title { font-size: 24px; line-height: 1; color: rgba(242, 241, 238, 0.75); }
+.tile .brand { font-size: 64px; }
+.tile:is(:hover, :focus-visible) img { transform: scale(1.02); }
+.tile:is(:hover, :focus-visible)::after, .tile:is(:hover, :focus-visible) .names { opacity: 1; transform: none; }
+/* No picture yet: the names always show, so it's clear which film is waiting for one. */
+.tile:has(.miss) .names { opacity: 1; transform: none; }
+@media (hover: none) { .tile .names, .tile::after { opacity: 1; transform: none; } }
+@media (max-width: 1000px) { .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .wall { grid-template-columns: minmax(0, 1fr); }
+  .tile .names { left: 12px; bottom: 12px; }
+  .tile .film-title { font-size: 20px; }
+  .tile .brand { font-size: 52px; }
+  .tile::after { background: linear-gradient(to top, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.58) 40%, rgba(0, 0, 0, 0) 80%); }
+}
+
+/* The Vimeo player, over everything. As big as fits, always 16:9, clear of the close button. */
+.player { width: 100%; max-width: none; height: 100dvh; max-height: none; border: 0; background: #000; color: #f2f1ee; opacity: 0; transition: opacity 0.3s var(--ease), overlay 0.3s allow-discrete, display 0.3s allow-discrete; }
+.player[open] { opacity: 1; display: grid; place-items: center; }
+@starting-style { .player[open] { opacity: 0; } }
+.player::backdrop { background: none; }
+.player iframe { width: min(100vw - 2 * var(--margin), (100dvh - 116px) * 16 / 9); aspect-ratio: 16 / 9; border: 0; background: #111; }
+
+/* ---- About: Fred's old cards with square corners ---- */
+.about { --card: rgba(255, 255, 255, 0.06); --edge: rgba(255, 255, 255, 0.12); --quiet: rgba(255, 255, 255, 0.55); --btn: rgba(255, 255, 255, 0.12); --btn-on: rgba(255, 255, 255, 0.2); --strong: #fff; padding: var(--s6) var(--margin) 0; scroll-margin-top: calc(72px - var(--s6)); }
+[data-theme="light"] .about { --card: rgba(0, 0, 0, 0.04); --edge: rgba(0, 0, 0, 0.12); --quiet: rgba(0, 0, 0, 0.6); --btn: rgba(0, 0, 0, 0.08); --btn-on: rgba(0, 0, 0, 0.14); --strong: #000; }
+
+/* Same columns as the Work wall. Rows are shared, and the last card in each column stretches so they all end together. */
+.cards { display: grid; gap: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: 402px auto auto auto; }
+.c-intro { grid-area: 1 / 1; }
+.c-portrait { grid-area: 1 / 2; }
+.c-experience { grid-area: 1 / 3 / 4; }
+.stack { grid-area: 2 / 1 / 5; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.c-education { grid-area: 2 / 2; }
+.c-licences { grid-area: 3 / 2; }
+.c-clients { grid-area: 4 / 2; }
+.c-awards { grid-area: 4 / 3; }
+
+.card { position: relative; min-width: 0; overflow: hidden; padding: var(--s2); background: var(--card); border: 1px solid var(--edge); font-size: 13px; line-height: 20px; }
+.lab { padding-bottom: 14px; margin-bottom: 15px; border-bottom: 1px solid var(--edge); font: 400 11px/12px var(--sans); letter-spacing: 0.22em; text-transform: uppercase; }
+.quiet { color: var(--quiet); font-variant-numeric: tabular-nums; }
+.btn { display: flex; align-items: center; justify-content: center; gap: var(--s1); width: 100%; height: 40px; background: var(--btn); font: 400 13px/14px var(--sans); transition: background-color 0.35s var(--ease); }
+.btn:is(:hover, :focus-visible) { background: var(--btn-on); }
+.btn svg { width: 12px; height: 12px; }
+.btn.strong { background: var(--ink); color: var(--bg); }
+.btn.strong:is(:hover, :focus-visible) { background: var(--strong); }
+
+.c-intro { display: flex; flex-direction: column; font-size: 16px; line-height: 24px; }
+.btns { display: grid; gap: var(--s2); margin-top: auto; padding-top: var(--s3); }
+
+.c-portrait img { object-fit: cover; object-position: 50% 30%; filter: grayscale(1); }
+.chat { position: absolute; z-index: 1; left: var(--s2); bottom: var(--s2); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; line-height: 1.1; }
+/* Liquid glass, for these bubbles only (Fred, 22 Dec): a tinted lens with a bright rim. The tint keeps white text readable on the photo. */
+.glass { position: relative; padding: 11px 15px; border-radius: 18px; color: #fff; line-height: 14px; }
+.glass { background: rgba(24, 24, 24, 0.14); backdrop-filter: blur(7px) saturate(1.5) brightness(0.7); }
+.glass { box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.28), inset 1px 1.5px 1.5px -0.5px rgba(255, 255, 255, 0.75), inset -1px -1.5px 1.5px -0.5px rgba(255, 255, 255, 0.4), 0 6px 20px rgba(0, 0, 0, 0.22); }
+.glass.lens { backdrop-filter: blur(1px) var(--lens) blur(1px) saturate(1.5) brightness(0.7); }
+.glass.bright { padding: 0; background: rgba(255, 255, 255, 0.8); color: #111; }
+.glass button { padding: 11px 15px; border-radius: 18px; line-height: 14px; transition: background-color 0.35s var(--ease); }
+.glass button:is(:hover, :focus-visible) { background: #fff; }
+.glass svg { position: absolute; }
+@media (prefers-reduced-transparency: reduce) { .glass { background: #1c1c1c; } .glass.bright { background: #fff; } }
+
+.c-background { font-size: 14px; line-height: 21px; color: var(--quiet); }
+.c-background .lab, .c-background b { color: var(--ink); font-weight: 400; }
+.c-background p + p { margin-top: var(--s3); }
+.signature { display: block; width: 111px; height: auto; margin-top: 20px; }
+/* The signature, award logos and licence logos are white on transparent, so light mode just flips them to black. */
+[data-theme="light"] :is(.signature, .award img, .licence img) { filter: invert(1); }
+.c-photos { flex: 1 1 auto; min-height: 320px; padding: 0; }
+
+.rows { display: grid; gap: 15px; }
+.row { display: grid; grid-template-columns: 84px 1fr; }
+.row .t { display: block; }
+.row.now .t { color: var(--red); }
+.tag { display: inline-block; vertical-align: 1px; margin-left: 6px; padding: 4px 6px; background: var(--card); font-size: 10px; line-height: 8px; letter-spacing: 0.01em; }
+.c-licences .quiet { display: block; }
+.licence { display: grid; grid-template-columns: 48px 1fr; gap: var(--s2); align-items: center; }
+.licence img, .award img { width: 48px; height: 48px; object-fit: contain; }
+
+.c-experience { display: flex; flex-direction: column; }
+.c-experience .btn { flex: none; margin-top: 15px; }
+.agencies { flex: 1 0 auto; display: flex; flex-direction: column; margin-top: var(--s2); padding-top: 14px; border-top: 1px solid var(--edge); text-align: center; font-size: 12px; line-height: 18px; color: var(--quiet); }
+
+/* Awards: hovering opens a box from a thin line, with Fred's role on it. */
+.award { display: grid; grid-template-columns: 52px 71px 1fr; align-items: center; height: 48px; }
+.award.plain { grid-template-columns: 52px 1fr; }
+.award + .award { margin-top: 14px; }
+.award:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
+.what { position: relative; display: flex; align-items: center; height: 32px; }
+.what .role { position: absolute; inset: 0 0 0 -8px; display: flex; align-items: center; padding-left: 8px; color: var(--bg); pointer-events: none; }
+.what .role::before { content: ""; position: absolute; inset: 0; background: var(--ink); opacity: 0; transform: scaleY(0.08); transition: transform 0.45s var(--ease), opacity 0.3s var(--ease); }
+.what .role > span { position: relative; opacity: 0; transform: translateY(4px); transition: opacity 0.3s var(--ease), transform 0.3s var(--ease); }
+.award:is(:hover, :focus-visible) .role::before { opacity: 1; transform: none; }
+.award:is(:hover, :focus-visible) .role > span { opacity: 1; transform: none; transition-delay: 0.12s; }
+
+/* Two strips of names or logos that climb slowly: agencies in one column, clients in two. */
+.climber { position: relative; flex: 1 0 192px; margin-top: var(--s1); overflow: hidden; mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent); }
+.climber ul { position: absolute; inset: 0 0 auto; animation: climb 34s linear infinite; }
+.climber li { display: flex; align-items: center; justify-content: center; height: 72px; padding: 0 12px; text-align: center; color: var(--quiet); transition: color 0.35s var(--ease); }
+.climber li:hover { color: var(--ink); }
+.climber img { width: auto; height: auto; max-height: 44px; object-fit: contain; filter: grayscale(1) brightness(2); opacity: 0.6; transition: opacity 0.35s var(--ease); }
+[data-theme="light"] .climber img { filter: grayscale(1) brightness(2) invert(1); opacity: 0.7; }
+.climber li:hover img { opacity: 1; }
+.c-clients { display: flex; flex-direction: column; }
+.climber.two { flex-basis: 220px; margin-top: 0; }
+.climber.two ul { display: grid; grid-template-columns: 1fr 1fr; animation-duration: 92s; }
+.climber.two li { height: 84px; }
+@keyframes climb { to { transform: translateY(-50%); } }
+
+/* Rows rise in one after another as a card scrolls into view. */
+.rv .rise { opacity: 0; transform: translateY(24px); }
+.rv.in .rise { opacity: 1; transform: none; transition: opacity 0.5s var(--ease), transform 0.5s var(--ease); }
+
+/* The messages: the outer box slides up, the glass inside grows from its bottom left corner (see Chat.tsx).
+   The fade has to be on the glass itself: on a box around it, the glass would lose sight of the photo. */
+.message.sent { transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.message .glass, .dots { display: block; transform-origin: 0 100%; }
+.unsent .glass { opacity: 0; transform: scale(0.6); pointer-events: none; }
+.unsent .words { opacity: 0; }
+.sent .glass { transition: opacity 0.3s var(--ease), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+.sent .words { transition: opacity 0.35s var(--ease) 0.1s, background-color 0.35s var(--ease); }
+.dots { position: absolute; left: 0; bottom: 0; opacity: 0; transform: scale(0.6); transition: opacity 0.15s var(--ease), transform 0s 0.15s; }
+.dots.on { opacity: 1; transform: none; transition: opacity 0.3s var(--ease), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.dots i { display: inline-block; width: 6px; height: 6px; margin-right: 5px; background: #fff; opacity: 0.35; }
+.glass i { border-radius: 50%; }
+.dots i:last-of-type { margin-right: 0; }
+.dots.on i { animation: typing 0.45s var(--ease) infinite alternate; }
+.dots i:nth-of-type(2) { animation-delay: 0.15s; }
+.dots i:nth-of-type(3) { animation-delay: 0.3s; }
+@keyframes typing { to { opacity: 1; } }
+
+@media (max-width: 1000px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 402px auto auto auto auto auto; }
+  .stack { grid-area: 2 / 1 / 6; }
+  .c-awards { grid-area: 4 / 2; }
+  .c-clients { grid-area: 5 / 2; }
+  .c-experience { grid-area: 6 / 1 / auto / -1; }
+}
+@media (max-width: 600px) {
+  .cards { display: flex; flex-direction: column; }
+  .stack { display: contents; }
+  .c-intro { min-height: 328px; }
+  .c-portrait { height: 402px; order: 1; }
+  .c-experience { order: 2; }
+  .c-education { order: 3; }
+  .c-licences { order: 4; }
+  .c-awards { order: 5; }
+  .c-clients { order: 6; }
+  .c-photos { order: 7; flex: none; aspect-ratio: 1; }
+  .climber.two { flex-basis: 260px; }
+}
+
+/* ---- Testimonials: one slow sideways strip, out to both edges of the screen ---- */
+.testimonials { padding-top: var(--s6); }
+.slider { overflow: hidden; padding-left: var(--margin); }
+/* Two shared rows, quotes and names, so every line and name sits level however long the quote is (Fred, 22 Dec). */
+.strip { display: grid; grid-template-rows: auto auto; grid-auto-flow: column; width: max-content; animation: slide 90s linear infinite; }
+.strip figure { grid-row: span 2; display: grid; grid-template-rows: subgrid; width: 359px; margin-right: var(--s4); font-size: 13px; line-height: 20px; }
+.strip blockquote { opacity: 0.75; }
+.strip blockquote::before { content: "\201C"; }
+.strip blockquote::after { content: "\201D"; }
+.strip figcaption { margin-top: var(--s2); padding-top: var(--s2); border-top: 1px solid var(--line); line-height: 18px; }
+.strip small { display: block; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+@keyframes slide { to { transform: translateX(-50%); } }
+@media (max-width: 600px) { .strip figure { width: 300px; margin-right: 32px; } }
+@media (prefers-reduced-motion: reduce) { .slider { overflow-x: auto; } .strip figure[aria-hidden] { display: none; } }
 
 /* ---- Footer ---- */
 .foot { padding: var(--s6) var(--margin) var(--s3); }

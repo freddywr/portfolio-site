@@ -17,10 +17,8 @@ export const site = {
   },
 };
 
-/** An item with no `href` is a page that hasn't been built yet. */
-export const menu: { label: string; href?: string }[] = [
-  { label: "Work" },
-  { label: "About" },
-  { label: "Playground" },
+export const menu = [
+  { label: "Work", href: "#work" },
+  { label: "About", href: "#about" },
   { label: "Contact", href: "#contact" },
 ];
