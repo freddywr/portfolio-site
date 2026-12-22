@@ -1,4 +1,6 @@
+import { About } from "@/components/About";
 import { Films } from "@/components/Films";
+import { Testimonials } from "@/components/Testimonials";
 import { WorkWall } from "@/components/WorkWall";
 import { homeFilms } from "@/content/films";
 import { site } from "@/content/site";
@@ -12,6 +14,8 @@ export default function Home() {
       </h1>
       <Films films={homeFilms} />
       <WorkWall projects={work} />
+      <About />
+      <Testimonials />
     </main>
   );
 }

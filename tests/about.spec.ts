@@ -1,0 +1,127 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { about, awards, clients, experience, testimonials } from "../content/about";
+import { site } from "../content/site";
+
+const strips = [".climber.one ul", ".climber.two ul", ".strip"];
+const rate = (page: Page, strip: string) => page.locator(strip).evaluate((el) => el.getAnimations()[0]?.playbackRate ?? 0);
+
+test("the menu goes to About, which holds the CV, the current job, clients and testimonials", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "About" }).click();
+  const section = page.locator(".about");
+  await expect(section.locator(".c-intro")).toBeInViewport();
+  await expect(section.getByText(about.intro)).toBeVisible();
+  await expect(section.getByRole("link", { name: "Download CV" })).toHaveAttribute("href", site.links.cv);
+  await expect(section.locator(".row.now")).toHaveCount(1);
+  await expect(section.locator(".row.now")).toContainText(experience[0]!.title);
+  for (const { name } of clients) await expect(section.locator(".c-clients li", { hasText: name }).first()).toBeAttached();
+  // Everything in a strip is there twice so it can loop, but is read out once.
+  await expect(section.locator(".c-clients li:not([aria-hidden])")).toHaveCount(clients.length);
+  await expect(page.locator(".strip figure:not([aria-hidden])")).toHaveCount(testimonials.length);
+});
+
+test("both email buttons copy the address", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/#about");
+  for (const card of [".c-portrait", ".c-experience"]) {
+    await page.evaluate(() => navigator.clipboard.writeText(""));
+    const button = page.locator(`${card} button`);
+    await button.click();
+    await expect(button).toHaveText("Email copied");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(site.email);
+  }
+});
+
+test("cards fill in as they scroll into view, and none stay hidden", async ({ page }) => {
+  await page.goto("/");
+  const row = page.locator(".c-awards .rise").first();
+  await expect(row).toHaveCSS("opacity", "0");
+  for (const card of await page.locator(".about .card").all()) {
+    await card.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await expect(card).toHaveClass(/\bin\b/);
+  }
+  await expect(row).toHaveCSS("opacity", "1");
+});
+
+test("the strips slow down under the mouse but never stop", async ({ page, isMobile }) => {
+  test.skip(isMobile, "no mouse on a phone");
+  await page.goto("/#about");
+  for (const strip of strips) {
+    const box = page.locator(strip).locator("..");
+    await box.scrollIntoViewIfNeeded();
+    expect(await rate(page, strip)).toBe(1);
+    await box.hover();
+    await expect.poll(() => rate(page, strip)).toBeCloseTo(0.2, 1);
+    await page.mouse.move(2, 2);
+    await expect.poll(() => rate(page, strip)).toBeCloseTo(1, 1);
+  }
+});
+
+test("an award shows Fred's role from the keyboard too", async ({ page }) => {
+  await page.goto("/#about");
+  const award = page.locator(".award").first();
+  await expect(award).toContainText(awards[0]!.role);
+  await award.focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(award.locator(".role > span")).toHaveCSS("opacity", "1");
+});
+
+test("Fred's name steps aside while a card is behind it", async ({ page }) => {
+  await page.goto("/");
+  const name = page.locator(".head .name");
+  await expect(name).toHaveCSS("opacity", "1");
+  await page.locator(".c-background").evaluate((card) => scrollTo(0, card.getBoundingClientRect().top + scrollY - 10));
+  await expect(name).toHaveCSS("opacity", "0");
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(name).toHaveCSS("opacity", "1");
+});
+
+test("reduced motion: everything is there at once, and the testimonials scroll by hand", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator(".c-awards .rise").first()).toHaveCSS("opacity", "1");
+  for (const strip of strips) expect(await page.locator(strip).evaluate((el) => el.getAnimations().filter((a) => a.playState === "running").length)).toBe(0);
+  const slider = page.locator(".slider");
+  await expect(slider).toHaveAttribute("tabindex", "0");
+  await slider.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => slider.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+});
+
+for (const theme of ["dark", "light"] as const) {
+  test(`About and the testimonials have no accessibility problems, ${theme}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" }); // rows already in place, so their contrast is measured too
+    await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+    await page.goto("/#about");
+    const { violations } = await new AxeBuilder({ page }).include(".about").include(".testimonials").analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+  });
+}
+
+for (const width of [320, 390, 1000, 1440]) {
+  test(`cards sit on the Work wall's columns and nothing is cut off at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/#about");
+    await page.evaluate(() => document.fonts.ready);
+    const found = await page.evaluate(() => {
+      const box = (el: Element) => el.getBoundingClientRect();
+      const near = (a: number, b: number) => Math.abs(a - b) <= 1;
+      const tiles = [...document.querySelectorAll(".tile")].map(box);
+      const cards = [...document.querySelectorAll(".about .card")];
+      const grid = box(document.querySelector(".cards")!);
+      const text = [...document.querySelectorAll(".about .card :is(p, .t, .what, .btn, .chat > *, .row > span)")].filter((el) => !el.closest(".climber") && !el.classList.contains("sr"));
+      return {
+        sideways: document.documentElement.scrollWidth - innerWidth,
+        offLeft: cards.filter((card) => !tiles.some((tile) => near(tile.left, box(card).left))).map((card) => card.className),
+        offRight: cards.filter((card) => !tiles.some((tile) => near(tile.right, box(card).right))).map((card) => card.className),
+        // The last card of each column ends on the same line.
+        ends: innerWidth > 1000 ? [".c-photos", ".c-clients", ".c-awards"].filter((card) => !near(box(document.querySelector(card)!).bottom, grid.bottom)) : [],
+        cutOff: text.filter((el) => box(el).right > box(el.closest(".card")!).right - 12 || el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent),
+      };
+    });
+    expect(found).toEqual({ sideways: 0, offLeft: [], offRight: [], ends: [], cutOff: [] });
+  });
+}
