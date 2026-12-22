@@ -308,23 +308,34 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .licence img, .award img { width: 48px; height: 48px; object-fit: contain; }
 
 .c-experience { display: flex; flex-direction: column; }
-/* Roles light up like the awards: a box opens from a thin line, the text flips over, and "Visit site" appears.
-   The box reaches the next row, so moving down the list never drops the highlight. */
+/* Roles light up like the awards: a box opens from a thin line and the text flips over. The box reaches the next row,
+   so moving down the list never drops the highlight. */
 .roles { container-type: inline-size; }
 .roles .row { position: relative; isolation: isolate; }
 .roles .row::before { content: ""; position: absolute; z-index: -1; inset: -7px -8px -8px; background: var(--ink); opacity: 0; transform: scaleY(0.08); transition: transform 0.45s var(--ease), opacity 0.3s var(--ease); }
-.roles :is(.t, .quiet, .tag) { transition: color 0.3s var(--ease), background-color 0.3s var(--ease); }
-.visit { position: absolute; right: 0; top: 50%; display: flex; align-items: center; gap: 6px; height: 20px; margin-top: -10px; font-size: 12px; opacity: 0; transform: translateY(4px); transition: opacity 0.3s var(--ease), transform 0.3s var(--ease); }
+.roles :is(.t, .quiet, .tag) { transition: color 0.3s var(--ease), background-color 0.3s var(--ease), opacity 0.3s var(--ease), transform 0.45s var(--ease); }
+.visit { position: absolute; right: 0; top: 50%; display: flex; white-space: nowrap; align-items: center; gap: 6px; height: 20px; margin-top: -10px; font-size: 12px; opacity: 0; transform: translateY(10px); transition: opacity 0.3s var(--ease), transform 0.45s var(--ease); }
 .visit svg { width: 11px; height: 10px; }
-/* No room for the words: only the arrow shows, and screen readers still get both. */
-@container (max-width: 364px) { .visit > span:not(.sr) { position: absolute; right: 0; white-space: nowrap; clip-path: inset(50%); } }
-@media (hover: none) { .visit { opacity: 0.6; transform: none; } }
-.roles .row:is(:hover, :focus-visible) { --quiet: rgba(0, 0, 0, 0.62); --card: rgba(0, 0, 0, 0.08); --red: #b8323a; color: var(--bg); }
-[data-theme="light"] .roles .row:is(:hover, :focus-visible) { --quiet: rgba(255, 255, 255, 0.68); --card: rgba(255, 255, 255, 0.14); --red: #da4a50; }
+@container (max-width: 300px) { .roles .row { grid-template-columns: 80px 1fr; } }
+@container (min-width: 270px) { .roles .quiet:has(.tag) { flex-wrap: nowrap; white-space: nowrap; } } /* always two lines, so the glide lands in the middle */
+/* Touch screens have no hover, so it always shows. On phones there's only room for the arrow; screen readers still get the words. */
+@media (hover: none) {
+  .visit { opacity: 0.6; transform: none; }
+  @container (max-width: 364px) { .visit > span:not(.sr) { position: absolute; right: 0; clip-path: inset(50%); } }
+}
+.roles .row:is(:hover, :focus-visible) { --quiet: rgba(0, 0, 0, 0.62); --card: rgba(0, 0, 0, 0.08); color: var(--bg); }
+[data-theme="light"] .roles .row:is(:hover, :focus-visible) { --quiet: rgba(255, 255, 255, 0.68); --card: rgba(255, 255, 255, 0.14); }
 .roles .row:is(:hover, :focus-visible)::before { opacity: 1; transform: none; }
-.roles .row:is(:hover, :focus-visible) .visit { opacity: 1; transform: none; transition-delay: 0.12s; }
 .roles .row:focus-visible { outline: 0; }
 .roles .row:focus-visible::before { outline: 1px solid var(--ink); outline-offset: 2px; }
+/* With a site to visit, the row shrinks to one line: the title and location go, and the company glides up
+   between them to meet the years and "Visit site" (each line is 20px, so half a line each way). */
+.roles a:is(:hover, :focus-visible) :is(.t, .tag) { opacity: 0; }
+.roles a:is(:hover, :focus-visible) .t { transform: translateY(-10px); }
+.roles a:is(:hover, :focus-visible) > .quiet { transform: translateY(10px); }
+.roles a:is(:hover, :focus-visible) .t + .quiet { color: var(--bg); transform: translateY(-10px); }
+.roles a:is(:hover, :focus-visible) .visit { opacity: 1; transform: none; }
+
 .agencies { flex: 1 0 auto; display: flex; flex-direction: column; margin-top: var(--s2); padding-top: 14px; border-top: 1px solid var(--edge); text-align: center; font-size: 12px; line-height: 18px; color: var(--quiet); }
 
 /* Awards: hovering opens a box from a thin line, with Fred's role on it. */

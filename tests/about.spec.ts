@@ -56,6 +56,29 @@ test("each role links to its company's site, and lights up under the mouse and f
   await rows.nth(1).hover();
   await expect.poll(() => box(1)).toBe("1");
   await expect.poll(() => box(0)).toBe("0");
+  // The lit-up row is one line: the title and location are gone, and the years, company and "Visit site" sit level.
+  for (const gone of [".t", ".tag"]) await expect(rows.nth(1).locator(gone)).toHaveCSS("opacity", "0");
+  // Measured on the letters themselves, because the years' own box is as tall as the whole row.
+  const uneven = () =>
+    rows.nth(1).evaluate((row) => {
+      const letters = [row.children[0]!, row.querySelector(".t + .quiet")!, row.querySelector(".visit > span")!].map((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el.firstChild!);
+        const { top, height } = range.getBoundingClientRect();
+        return top + height / 2;
+      });
+      const box = row.getBoundingClientRect();
+      return Math.max(...letters, box.top + box.height / 2) - Math.min(...letters, box.top + box.height / 2);
+    });
+  for (const width of [1440, 1001]) {
+    await page.setViewportSize({ width, height: 900 });
+    await rows.nth(1).hover();
+    await expect.poll(uneven).toBeLessThanOrEqual(1);
+  }
+  // Nothing to visit: Freelance lights up but keeps its title.
+  await rows.nth(2).hover();
+  await expect.poll(() => box(2)).toBe("1");
+  await expect(rows.nth(2).locator(".t")).toHaveCSS("opacity", "1");
   await page.mouse.move(2, 2);
   await rows.first().focus();
   await page.keyboard.press("Tab");
@@ -71,8 +94,7 @@ for (const theme of ["dark", "light"] as const) {
     await page.locator(".row.now").focus();
     await page.keyboard.press("Tab");
     await page.keyboard.press("Shift+Tab");
-    await page.waitForTimeout(700);
-    const ratio = await page.locator(".row.now").evaluate((row) => {
+    const lowest = (row: Element) => {
       const paint = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
       const over = (...colours: string[]) => {
         for (const colour of colours) {
@@ -84,14 +106,19 @@ for (const theme of ["dark", "light"] as const) {
       };
       const box = getComputedStyle(row, "::before").backgroundColor;
       return Math.min(
-        ...[...row.querySelectorAll(".t, .quiet, .tag, .visit")].map((el) => {
+        ...[...row.querySelectorAll(".t, .quiet, .tag, .visit")].filter((el) => getComputedStyle(el).opacity !== "0").map((el) => {
           const { color, backgroundColor } = getComputedStyle(el);
           const [a, b] = [over(box, backgroundColor, color), over(box, backgroundColor)];
           return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
         }),
       );
-    });
-    expect(ratio).toBeGreaterThanOrEqual(4.5);
+    };
+    await page.waitForTimeout(700);
+    expect(await page.locator(".row.now").evaluate(lowest)).toBeGreaterThanOrEqual(4.5);
+    const plain = page.locator(".roles div.row").first(); // no site, so the title and location stay
+    await plain.hover();
+    await page.waitForTimeout(700);
+    expect(await plain.evaluate(lowest)).toBeGreaterThanOrEqual(4.5);
   });
 }
 

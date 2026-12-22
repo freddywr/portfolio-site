@@ -52,7 +52,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Home details: one line of small caps, bottom right (Fred, 22 Dec), flush with the right margin and on the film title's baseline: "UK · 23:54 · 4°C" then the red dot and "Making Cool Sh*t at Storm + Shelter" (no GMT, no labels); two lines on tablet, none on phones. Down arrow. Name and title are not scrambled (Fred, 21 Dec). The director name slides in from the right edge (Fred, 22 Dec).
 - Menu: big WORK / ABOUT / CONTACT overlay. Playground is hidden for now (Fred, 22 Dec).
 - Work: a wall of hover clips. Click opens Vimeo.
-- About: a copy of the old site's About cards (square corners), minus the 2011 IT certificates and the Tools card (Fred, 21 Dec), and the "Let's Work Together" button under the roles (Fred, 22 Dec), plus clients and testimonials. Roles light up under the mouse like the awards, with "Visit site" where the company still has one (Fred, 22 Dec).
+- About: a copy of the old site's About cards (square corners), minus the 2011 IT certificates and the Tools card (Fred, 21 Dec), and the "Let's Work Together" button under the roles (Fred, 22 Dec), plus clients and testimonials. Roles light up under the mouse like the awards. Where the company has a site, the title and location go and the row reads only years, company, "Visit site" (Fred, 22 Dec).
 
 ## Commands
 - `npm run dev`: local site
