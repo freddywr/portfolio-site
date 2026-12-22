@@ -2,7 +2,6 @@ import Image from "next/image";
 import { about, agencies, awards, clients, education, experience, licences, type Brand, type Row } from "@/content/about";
 import { site } from "@/content/site";
 import { Chat } from "./Chat";
-import { CopyEmail } from "./CopyEmail";
 import { Reveal } from "./Reveal";
 import { Scramble } from "./Scramble";
 import { Ticker } from "./Ticker";
@@ -41,8 +40,7 @@ export function About() {
 
         <div className="card c-experience">
           <Label text="Experience" />
-          <Rows rows={experience} />
-          <CopyEmail className="btn strong" email={site.email} label={site.footerLine} done="Email copied" />
+          <Rows rows={experience} className="roles" />
           <div className="agencies">
             <p>Agencies I&apos;ve Collaborated With</p>
             <Ticker className="climber one" label="Agencies">
@@ -125,21 +123,42 @@ function Label({ text }: { text: string }) {
   );
 }
 
-function Rows({ rows }: { rows: Row[] }) {
+function Rows({ rows, className = "" }: { rows: Row[]; className?: string }) {
   return (
-    <ul className="rows">
-      {rows.map(({ years, title, place, tag, now }) => (
-        <li className={now ? "row now rise" : "row rise"} key={years + title}>
-          <span className="quiet">{years}</span>
-          <span>
-            <span className="t">{title}</span>
-            <span className="quiet">
-              {place}
-              <span className="tag">{tag}</span>
+    <ul className={`rows ${className}`}>
+      {rows.map(({ years, title, place, tag, now, site }) => {
+        const content = (
+          <>
+            <span className="quiet">{years}</span>
+            <span>
+              <span className="t">{title}</span>
+              <span className="quiet">
+                {place}
+                <span className="tag">{tag}</span>
+              </span>
             </span>
-          </span>
-        </li>
-      ))}
+          </>
+        );
+        const look = now ? "row now" : "row";
+        return (
+          <li className="rise" key={years + title}>
+            {site ? (
+              <a className={look} href={site} target="_blank" rel="noopener">
+                {content}
+                <span className="visit">
+                  <span>Visit site</span>
+                  <svg viewBox="0 0 11 10" aria-hidden="true">
+                    <path d="M1 5h8M5.5 1.5L9 5 5.5 8.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
+                  </svg>
+                  <span className="sr">(opens in a new tab)</span>
+                </span>
+              </a>
+            ) : (
+              <div className={look}>{content}</div>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

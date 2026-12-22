@@ -22,17 +22,78 @@ test("the menu goes to About, which holds the CV, the current job, clients and t
   await expect(page.locator(".strip figure:not([aria-hidden])")).toHaveCount(testimonials.length);
 });
 
-test("both email buttons copy the address", async ({ page, context }) => {
+test("the email button on the headshot copies the address", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/#about");
-  for (const card of [".c-portrait", ".c-experience"]) {
-    await page.evaluate(() => navigator.clipboard.writeText(""));
-    const button = page.locator(`${card} button`);
-    await button.click();
-    await expect(button).toHaveText("Email copied");
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(site.email);
-  }
+  await page.evaluate(() => navigator.clipboard.writeText(""));
+  const button = page.locator(".c-portrait button");
+  await button.click();
+  await expect(button).toHaveText("Email copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(site.email);
 });
+
+test("each role links to its company's site, and lights up under the mouse and from the keyboard", async ({ page, isMobile }) => {
+  await page.goto("/#about");
+  const rows = page.locator(".roles .row");
+  await expect(rows).toHaveCount(experience.length);
+  for (const [i, { title, site: address }] of experience.entries()) {
+    const row = rows.nth(i);
+    await expect(row).toContainText(title);
+    if (!address) {
+      await expect(row).not.toHaveAttribute("href");
+      await expect(row.locator(".visit")).toHaveCount(0);
+      continue;
+    }
+    await expect(row).toHaveAttribute("href", address);
+    await expect(row).toHaveAttribute("target", "_blank");
+    await expect(row).toHaveAccessibleName(/Visit site \(opens in a new tab\)$/);
+  }
+  const box = (i: number) => rows.nth(i).evaluate((el) => getComputedStyle(el, "::before").opacity);
+  if (isMobile) return; // no mouse; the arrow is simply always there
+  await rows.first().hover();
+  await expect.poll(() => box(0)).toBe("1");
+  await expect(rows.first().locator(".visit")).toHaveCSS("opacity", "1");
+  await rows.nth(1).hover();
+  await expect.poll(() => box(1)).toBe("1");
+  await expect.poll(() => box(0)).toBe("0");
+  await page.mouse.move(2, 2);
+  await rows.first().focus();
+  await page.keyboard.press("Tab");
+  await expect(rows.nth(1)).toBeFocused();
+  await expect.poll(() => box(1)).toBe("1");
+});
+
+for (const theme of ["dark", "light"] as const) {
+  test(`a lit-up role stays readable, ${theme}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+    await page.goto("/#about");
+    await page.locator(".row.now").focus();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    await page.waitForTimeout(700);
+    const ratio = await page.locator(".row.now").evaluate((row) => {
+      const paint = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+      const over = (...colours: string[]) => {
+        for (const colour of colours) {
+          paint.fillStyle = colour;
+          paint.fillRect(0, 0, 1, 1);
+        }
+        const [r, g, b] = [...paint.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const box = getComputedStyle(row, "::before").backgroundColor;
+      return Math.min(
+        ...[...row.querySelectorAll(".t, .quiet, .tag, .visit")].map((el) => {
+          const { color, backgroundColor } = getComputedStyle(el);
+          const [a, b] = [over(box, backgroundColor, color), over(box, backgroundColor)];
+          return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        }),
+      );
+    });
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
+  });
+}
 
 test("cards fill in as they scroll into view, and none stay hidden", async ({ page }) => {
   await page.goto("/");
