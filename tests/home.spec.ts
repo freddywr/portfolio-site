@@ -94,6 +94,7 @@ test("the menu opens, holds the page still, and Escape hands focus back", async 
   await button.click();
   const menu = page.getByRole("dialog", { name: "Menu" });
   await expect(menu).toBeVisible();
+  await expect(menu.getByRole("link")).toHaveText(["Work", "About", "Contact"]);
   const { violations } = await new AxeBuilder({ page }).include("dialog").analyze();
   expect(violations.map((v) => v.id)).toEqual([]);
   await page.keyboard.press("ArrowDown");

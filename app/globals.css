@@ -104,14 +104,11 @@ ul { list-style: none; }
 .menu::backdrop { background: none; }
 .menu li + li { margin-top: var(--s1); }
 .menu li .display { display: block; width: fit-content; font-size: min(clamp(84px, 13vw, 200px), 21dvh); transition: opacity 0.35s var(--ease); }
-.menu li span.display { color: var(--dim); }
-.menu li small { display: inline-block; margin-left: var(--s2); vertical-align: baseline; }
 .menu ul:has(a:hover) .display:not(:hover) { opacity: 0.3; }
 .menu-close { position: absolute; top: 7px; right: calc(var(--margin) - 6px); width: 44px; height: 44px; }
 .menu-close i { position: absolute; left: 6px; top: 21px; width: 32px; height: 2px; background: currentColor; transform: rotate(45deg); }
 .menu-close i + i { transform: rotate(-45deg); }
 @media (max-width: 600px) {
-  .menu li small { margin-left: var(--s1); }
   .menu-close { top: 5px; right: calc(var(--margin) - 8.5px); }
   .menu-close i { left: 8.5px; width: 27px; }
 }

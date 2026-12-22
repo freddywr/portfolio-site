@@ -49,7 +49,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Home (Fred, 22 Dec): 3 featured films in this order: Autotrader, Focusrite, Amazon. Full-screen MP4 loops (muted, only the film on screen plays) with the dark shading always on top, client / title / director, no visible numbering. Films are sticky screens: the next one pushes up over the last. After 6s the page glides to the next film; it stops at the last, then scroll carries on to Work. Any scroll on a film moves exactly one film (no landing halfway). Phones get their own portrait stills (01 to 03) and a darker overlay.
 - Home progress bar (Fred, 22 Dec): short and vertical on the left margin, 160px, centred between the bottom of Fred's name and the top of the title. The director name on the right edge shares its centre line.
 - Home details: one line of small caps, bottom right (Fred, 22 Dec), flush with the right margin and on the film title's baseline: "UK · 23:54 · 4°C" then the red dot and "Making Cool Sh*t at Storm + Shelter" (no GMT, no labels); two lines on tablet, none on phones. Down arrow. Name and title are not scrambled (Fred, 21 Dec). The director name slides in from the right edge (Fred, 22 Dec).
-- Menu: big WORK / ABOUT / PLAYGROUND / CONTACT overlay.
+- Menu: big WORK / ABOUT / CONTACT overlay. Playground is hidden for now (Fred, 22 Dec).
 - Work: a wall of hover clips. Click opens Vimeo.
 - About: a copy of the old site's About cards (square corners), minus the 2011 IT certificates and the Tools card (Fred, 21 Dec), plus clients and testimonials.
 

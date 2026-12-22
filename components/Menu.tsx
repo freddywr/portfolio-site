@@ -25,16 +25,9 @@ export function Menu() {
           <ul>
             {menu.map(({ label, href }) => (
               <li key={label}>
-                {href ? (
-                  <a className="display" href={href} data-ink onClick={close}>
-                    {label}
-                  </a>
-                ) : (
-                  <span className="display" data-ink>
-                    {label}
-                    <small className="label">Not built</small>
-                  </span>
-                )}
+                <a className="display" href={href} data-ink onClick={close}>
+                  {label}
+                </a>
               </li>
             ))}
           </ul>
