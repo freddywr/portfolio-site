@@ -1,0 +1,250 @@
+/**
+ * Movement for the home page films.
+ *
+ * - Films are sticky screens, so the next one pushes up over the last.
+ * - Any scroll, swipe or arrow key on a film moves exactly one film. You never land halfway.
+ * - After 6 seconds the page glides on by itself. It stops at the last film, and from there scrolling is normal.
+ * - Only the film on screen plays. The next loop downloads quietly behind it.
+ * - With reduced motion nothing glides or plays. With data saver on, the stills stay.
+ *
+ * Returns a function that undoes everything, for when the page is left.
+ */
+
+const HOLD = 6000; // keep in step with the bar's animation in globals.css
+
+export function startReel(reel: HTMLElement): () => void {
+  const films = [...reel.querySelectorAll<HTMLElement>(".film")];
+  const bars = [...reel.querySelectorAll<HTMLElement>(".bar i")];
+  const hud = reel.querySelector<HTMLElement>(".hud");
+  const count = reel.querySelector<HTMLElement>(".count");
+  const hint = reel.querySelector<HTMLElement>(".hint");
+  const firstFilm = films[0];
+  if (!firstFilm || !hud || !count || !hint) return () => {};
+
+  const lastIndex = films.length - 1;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ?? false;
+  const phone = matchMedia("(max-width:600px)").matches;
+  const videos = films.map((film) => film.querySelector("video"));
+
+  let current = -1;
+  let holdTimer = 0;
+  let settleTimer = 0;
+  let paintFrame = 0;
+  let glideFrame = 0;
+  let gliding = false;
+  let pastFilms = false;
+
+  const screen = () => firstFilm.offsetHeight;
+  const start = () => reel.getBoundingClientRect().top + scrollY;
+  const position = () => (scrollY - start()) / screen();
+  const lastStop = () => start() + lastIndex * screen();
+  const menuOpen = () => document.querySelector("dialog[open]") !== null;
+
+  // The bar and the director share a centre line, which depends on how tall the titles are.
+  const measure = () => {
+    const height = (film: HTMLElement) => `${film.querySelector<HTMLElement>(".titles")?.offsetHeight ?? 0}px`;
+    films.forEach((film) => film.style.setProperty("--titles", height(film)));
+    hud.style.setProperty("--titles", height(films[Math.max(current, 0)] ?? firstFilm));
+  };
+
+  // ---- video -------------------------------------------------------------------------------------
+  const load = (video: HTMLVideoElement | null | undefined) => {
+    if (!video || video.src) return;
+    video.src = (phone && video.dataset.srcPhone) || video.dataset.src || "";
+    video.preload = "auto";
+    video.muted = true;
+  };
+  const playCurrent = () => {
+    if (reduced || saveData) return;
+    const hidden = document.hidden || pastFilms;
+    videos.forEach((video, i) => {
+      if (!video) return;
+      if (i !== current || hidden) return video.pause();
+      load(video);
+      // "live" fades the loop in only once it is really playing, so the still covers a slow connection.
+      if (video.paused) video.play().then(() => video.classList.add("live"), () => {});
+    });
+    if (document.readyState === "complete") load(videos[current + 1]);
+  };
+
+  // ---- which film is showing ---------------------------------------------------------------------
+  const show = (index: number) => {
+    if (index === current) return;
+    current = index;
+    measure();
+    films.forEach((film, i) => {
+      film.classList.toggle("on", i === index);
+      if (i === index) film.removeAttribute("aria-hidden");
+      else film.setAttribute("aria-hidden", "true");
+    });
+    count.textContent = `Film ${index + 1} of ${films.length}`;
+    bars.forEach((bar, i) => {
+      bar.classList.remove("on");
+      bar.classList.toggle("done", i < index || (reduced && i === index));
+    });
+    void reel.offsetWidth; // restarts the bar's animation
+    if (!reduced) bars[index]?.classList.add("on");
+    hold();
+    playCurrent();
+  };
+
+  const hold = (ms = HOLD) => {
+    clearTimeout(holdTimer);
+    if (!reduced && current < lastIndex) holdTimer = window.setTimeout(advance, ms);
+  };
+  const advance = () => {
+    const resting = Math.abs(position() - current) < 0.02;
+    if (document.hidden || menuOpen() || !resting) return hold(800);
+    glideTo(current + 1, 1000);
+  };
+
+  // ---- moving ------------------------------------------------------------------------------------
+  function glideTo(index: number, ms = 750) {
+    const from = scrollY;
+    const to = start() + Math.max(0, Math.min(lastIndex, index)) * screen();
+    cancelAnimationFrame(glideFrame);
+    if (reduced || Math.abs(to - from) < 1) {
+      gliding = false;
+      return scrollTo(0, to);
+    }
+    const began = performance.now();
+    const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+    gliding = true;
+    const step = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - began) / ms));
+      scrollTo(0, from + (to - from) * ease(t));
+      if (t < 1) glideFrame = requestAnimationFrame(step);
+      else gliding = false;
+    };
+    glideFrame = requestAnimationFrame(step);
+  }
+
+  const paint = () => {
+    paintFrame = 0;
+    const pos = Math.max(0, position());
+    films.forEach((film, i) => {
+      const leaving = i < lastIndex ? Math.min(1, Math.max(0, pos - i)) : 0;
+      const arrived = i ? Math.min(1, Math.max(0, pos - i + 1)) : 1;
+      // The top shading only builds as a film arrives, so no dark band rides up with it.
+      film.style.setProperty("--in", (arrived ** 3).toFixed(3));
+      film.style.transform = leaving ? `translateY(${-30 * leaving}%)` : "";
+      film.style.visibility = leaving >= 1 ? "hidden" : "";
+      film.querySelectorAll<HTMLElement>("img,video").forEach((media) => {
+        media.style.opacity = leaving ? String(1 - 0.65 * leaving) : "";
+      });
+    });
+    show(Math.min(lastIndex, Math.round(pos)));
+    if (pos >= films.length !== pastFilms) {
+      pastFilms = !pastFilms;
+      playCurrent();
+    }
+  };
+
+  /** Should this gesture turn a page (true), or be left to the browser (false)? */
+  let turned = false; // this gesture has already moved a film
+  const takesOver = (direction: number, event: Event) => {
+    if (menuOpen()) return false;
+    if (scrollY > lastStop() + 2 && !gliding) return false;
+    const pos = position();
+    const offTheEnd = (direction > 0 && pos >= lastIndex - 0.01) || (direction < 0 && pos <= 0.01);
+    if (offTheEnd && !turned && !gliding) return false;
+    if (event.cancelable) event.preventDefault();
+    return true;
+  };
+  const turn = (direction: number) => glideTo(Math.round(position()) + direction);
+
+  // Trackpads keep sending a fading tail of events after a flick. Those are swallowed, so one flick is one film.
+  let lastWheel = 0;
+  let lastSize = 0;
+  const onWheel = (event: WheelEvent) => {
+    if (event.ctrlKey || !event.deltaY) return;
+    const now = performance.now();
+    const size = Math.abs(event.deltaY);
+    const fresh = now - lastWheel > 180 || size > lastSize * 1.6 + 4;
+    lastWheel = now;
+    lastSize = size;
+    if (fresh) turned = false;
+    const direction = Math.sign(event.deltaY);
+    if (!takesOver(direction, event) || gliding || !fresh) return;
+    turned = true;
+    turn(direction);
+  };
+
+  let touchY: number | null = null;
+  const onTouchStart = (event: TouchEvent) => {
+    touchY = event.touches.length === 1 ? (event.touches[0]?.clientY ?? null) : null;
+    turned = false;
+  };
+  const onTouchMove = (event: TouchEvent) => {
+    const y = event.touches[0]?.clientY;
+    if (touchY === null || y === undefined || y === touchY) {
+      // The film has already turned: hold the page still until the finger lifts.
+      if (turned && event.cancelable) event.preventDefault();
+      return;
+    }
+    const moved = touchY - y;
+    if (!takesOver(Math.sign(moved), event) || gliding || Math.abs(moved) <= 8) return;
+    turned = true;
+    touchY = null;
+    turn(Math.sign(moved));
+  };
+
+  const onKey = (event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest("input,textarea,select")) return;
+    if (event.key === " " && target?.closest("button,[role=switch]")) return; // space presses the button
+    const keys: Record<string, number> = { ArrowDown: 1, PageDown: 1, " ": event.shiftKey ? -1 : 1, ArrowUp: -1, PageUp: -1 };
+    const direction = keys[event.key];
+    if (!direction) return;
+    turned = false;
+    if (takesOver(direction, event) && !gliding) turn(direction);
+  };
+
+  // If something else leaves the page between two films (dragging the scrollbar, say), glide to the nearest.
+  const settle = () => {
+    const pos = position();
+    if (!gliding && scrollY <= lastStop() + 2 && Math.abs(pos - Math.round(pos)) > 0.005) glideTo(Math.round(pos), 450);
+  };
+
+  const requestPaint = () => {
+    if (!paintFrame) paintFrame = requestAnimationFrame(paint);
+  };
+  const onScroll = () => {
+    requestPaint();
+    clearTimeout(settleTimer);
+    if (!gliding) settleTimer = window.setTimeout(settle, 160);
+  };
+  const onResize = () => {
+    measure();
+    requestPaint();
+  };
+  const onHint = () => {
+    if (current < lastIndex) return glideTo(current + 1);
+    scrollTo({ top: lastStop() + screen(), behavior: reduced ? "auto" : "smooth" });
+  };
+
+  const events = new AbortController();
+  const { signal } = events;
+  addEventListener("wheel", onWheel, { passive: false, signal });
+  addEventListener("touchstart", onTouchStart, { passive: true, signal });
+  addEventListener("touchmove", onTouchMove, { passive: false, signal });
+  addEventListener("keydown", onKey, { signal });
+  addEventListener("scroll", onScroll, { passive: true, signal });
+  addEventListener("resize", onResize, { signal });
+  addEventListener("load", playCurrent, { signal });
+  document.addEventListener("visibilitychange", playCurrent, { signal });
+  hint.addEventListener("click", onHint, { signal });
+  void document.fonts.ready.then(measure);
+  paint();
+
+  return () => {
+    events.abort();
+    clearTimeout(holdTimer);
+    clearTimeout(settleTimer);
+    cancelAnimationFrame(paintFrame);
+    cancelAnimationFrame(glideFrame);
+    videos.forEach((video) => video?.pause());
+  };
+}

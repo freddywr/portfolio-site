@@ -1,0 +1,150 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { homeFilms } from "../content/films";
+import { site } from "../content/site";
+
+/** Which film fills the screen: 0, 1, 2. A fraction means the page is caught between two. */
+const position = (page: Page) => page.evaluate(() => scrollY / document.querySelector<HTMLElement>(".film")!.offsetHeight);
+const restsOn = (page: Page, film: number) => expect.poll(() => position(page), { timeout: 3000 }).toBeCloseTo(film, 2);
+
+/** Opens the page and waits until the films respond: the script has started once the bar shows the first film. */
+const open = async (page: Page) => {
+  await page.goto("/");
+  await expect(page.locator(".bar i").first()).toHaveClass(/on|done/);
+};
+
+for (const theme of ["dark", "light"] as const) {
+  test(`no accessibility problems, ${theme}`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+    await open(page);
+    // Once the titles have faded in and the details line has finished unscrambling.
+    await expect(page.locator(".details .txt")).toHaveText(site.now.text);
+    await page.waitForTimeout(1200);
+    await expect(page.locator(".details .txt")).toHaveText(site.now.text);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+  });
+}
+
+test("one key press moves exactly one film, and the last one lets go", async ({ page }) => {
+  await open(page);
+  await page.keyboard.press("ArrowDown");
+  await restsOn(page, 1);
+  await page.keyboard.press("ArrowDown");
+  await restsOn(page, 2);
+  await page.keyboard.press("End");
+  await expect(page.getByRole("button", { name: site.footerLine })).toBeInViewport();
+});
+
+test("a long flick of the wheel moves exactly one film", async ({ page, isMobile }) => {
+  test.skip(isMobile, "phones have no wheel");
+  await open(page);
+  await page.mouse.move(400, 400);
+  for (const size of [40, 120, 100, 80, 60, 45, 30, 20, 12, 6, 3]) await page.mouse.wheel(0, size);
+  await restsOn(page, 1);
+  await page.waitForTimeout(600);
+  expect(await position(page)).toBeCloseTo(1, 2);
+});
+
+test("films move on by themselves and stop at the last", async ({ page }) => {
+  test.setTimeout(40_000);
+  await page.clock.install();
+  await open(page);
+  for (const film of [1, 2, 2]) {
+    await page.clock.runFor(8000);
+    await restsOn(page, film);
+  }
+});
+
+test("only the film on screen plays, if we have its loop", async ({ page }) => {
+  await open(page);
+  const playing = () => page.evaluate(() => [...document.querySelectorAll("video")].filter((v) => !v.paused).map((v) => v.dataset.src));
+  for (const [i, film] of homeFilms.entries()) {
+    if (i) await page.keyboard.press("ArrowDown");
+    await restsOn(page, i);
+    await expect.poll(playing).toEqual(film.loop ? [film.loop] : []);
+  }
+});
+
+test("the header and the bottom line invert against the picture", async ({ page }) => {
+  await open(page);
+  for (const part of [".head", ".hud-in.invert"]) await expect(page.locator(part)).toHaveCSS("mix-blend-mode", "difference");
+  // An ancestor that forms its own layer would leave the bottom line blending with nothing.
+  await expect(page.locator(".hud")).toHaveCSS("z-index", "auto");
+});
+
+test("a film without a picture says so", async ({ page }) => {
+  await open(page);
+  await expect(page.getByText("Image missing")).toHaveCount(homeFilms.filter((film) => !film.still).length);
+});
+
+test("the light/dark choice is remembered", async ({ page }) => {
+  await open(page);
+  const light = page.getByRole("switch", { name: "Light mode" });
+  await light.press("Space");
+  await expect(light).toBeChecked();
+  expect(await position(page)).toBe(0); // Space pressed the switch and did not scroll
+  await page.reload();
+  await expect(light).toBeChecked();
+});
+
+test("the menu opens, holds the page still, and Escape hands focus back", async ({ page }) => {
+  await open(page);
+  const button = page.getByRole("button", { name: "Menu", exact: true });
+  await button.click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await expect(menu).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).include("dialog").analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(900);
+  expect(await position(page)).toBe(0);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(button).toBeFocused();
+  await button.click();
+  await menu.getByRole("link", { name: "Contact" }).click();
+  await expect(page.getByRole("button", { name: site.footerLine })).toBeInViewport();
+});
+
+test("email is click to copy, never a mail link", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await open(page);
+  await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
+  await page.getByRole("button", { name: site.footerLine }).click();
+  await expect(page.getByText("Email copied")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(site.email);
+});
+
+test("reduced motion: nothing plays or moves on by itself", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install();
+  await open(page);
+  await page.clock.runFor(15_000);
+  expect(await position(page)).toBe(0);
+  await page.keyboard.press("ArrowDown");
+  await restsOn(page, 1);
+  expect(await page.evaluate(() => [...document.querySelectorAll("video")].every((v) => v.paused && !v.src))).toBe(true);
+});
+
+for (const [width, height] of [[320, 568], [390, 844], [844, 390], [720, 450], [1000, 800], [1440, 900]] as const) {
+  test(`fits at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    const fit = await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise((done) => setTimeout(done, 700));
+      const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      return {
+        sideways: document.documentElement.scrollWidth - innerWidth,
+        nameToSwitch: box(".theme-btn").left - box(".name .role").right,
+        titleTop: box(".film.on .client").top - box(".name").bottom,
+        titleBottom: innerHeight - box(".film.on .title").bottom,
+      };
+    });
+    expect(fit.sideways).toBeLessThanOrEqual(0);
+    expect(fit.nameToSwitch).toBeGreaterThanOrEqual(8);
+    expect(fit.titleTop).toBeGreaterThan(0);
+    expect(fit.titleBottom).toBeGreaterThan(0);
+  });
+}
