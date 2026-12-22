@@ -1,0 +1,225 @@
+/* Design rules live in CLAUDE.md. Corner radius is 0 everywhere except the light/dark switch. */
+
+:root {
+  --bg: #000;
+  --ink: #f2f1ee;
+  --dim: #8c8b87;
+  --line: #222;
+  --red: #da4a50;
+  --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --display: var(--league-gothic), Impact, sans-serif;
+  /* All spacing comes from these. */
+  --s1: 8px;
+  --s2: 16px;
+  --s3: 24px;
+  --s4: 48px;
+  --s6: 160px;
+  --margin: 16px;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #f2f1ee;
+  --ink: #111;
+  --dim: #6b6a66;
+  --line: #d8d6d0;
+  --red: #b8323a;
+  color-scheme: light;
+}
+@media (max-width: 600px) {
+  :root { --margin: 12px; --s6: 96px; }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+html:has(dialog[open]) { overflow: hidden; }
+body { font: 400 15px/1.45 var(--sans); position: relative; }
+main, footer { position: relative; z-index: 1; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+ul { list-style: none; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+.label { font: 500 11px/1.3 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+/* Some computers round every letter to a whole pixel, which made the name 11px wider on small screens. This keeps widths exact. */
+.name, .display { text-rendering: geometricPrecision; }
+.display { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: -0.02em; line-height: 0.85; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- Grain: black and white noise, 3 frames at 150ms, tiled at 240px ---- */
+.grain { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.06; mix-blend-mode: lighten; }
+.grain i { position: absolute; inset: 0; background-size: 240px auto; opacity: 0; will-change: opacity; animation: grain 0.45s steps(1, end) infinite both; }
+.grain i:nth-child(2) { animation-delay: -0.3s; }
+.grain i:nth-child(3) { animation-delay: -0.15s; }
+[data-theme="light"] .grain { mix-blend-mode: multiply; opacity: 0.08; }
+@keyframes grain { 0% { opacity: 1; } 33.333%, 100% { opacity: 0; } }
+
+/* ---- Header: fixed, and inverted against whatever is behind it ---- */
+.head { position: fixed; inset: 0 0 auto; z-index: 40; display: flex; justify-content: space-between; align-items: flex-start; padding: var(--s2) var(--margin); mix-blend-mode: difference; color: #fff; pointer-events: none; }
+.head a, .head button { pointer-events: auto; }
+.name { font: 400 34px/0.85 var(--display); letter-spacing: -0.02em; text-transform: uppercase; white-space: nowrap; }
+.name .role { color: rgba(255, 255, 255, 0.75); margin-left: 0.18em; }
+.controls { display: flex; gap: var(--s3); margin-top: 1px; }
+
+.menu-btn { display: block; }
+.lines { display: flex; flex-direction: column; justify-content: space-between; width: 32px; height: 25px; }
+.lines i { height: 2px; background: currentColor; }
+.lines i:nth-child(2) { height: 1px; }
+
+.theme-btn { display: block; }
+.theme-switch { position: relative; display: block; width: 48px; height: 25px; border-radius: 13px; background: rgba(255, 255, 255, 0.22); }
+.theme-switch .knob { position: absolute; top: 3px; left: 3px; width: 19px; height: 19px; border-radius: 50%; background: #fff; color: #111; display: flex; align-items: center; justify-content: center; transition: transform 0.35s var(--ease); }
+.theme-switch svg { position: absolute; width: 13px; height: 13px; transition: opacity 0.3s var(--ease); }
+.theme-switch .sun { opacity: 0; }
+[data-theme="light"] .theme-switch .knob { transform: translateX(23px); }
+[data-theme="light"] .theme-switch .sun { opacity: 1; }
+[data-theme="light"] .theme-switch .moon { opacity: 0; }
+
+/* Bigger tap areas than the drawings: 44px for controls. */
+.menu-btn, .theme-btn, .menu-close, .link { position: relative; }
+.menu-btn::after, .theme-btn::after, .hint::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); }
+.link::after, .details a::after { content: ""; position: absolute; inset: -12px -8px; }
+
+@media (max-width: 600px) {
+  .name { font-size: 28px; }
+  .controls { gap: var(--s2); }
+  .lines { width: 27px; height: 21px; }
+  .theme-switch { width: 40px; height: 21px; }
+  .theme-switch .knob { width: 15px; height: 15px; }
+  .theme-switch svg { width: 11px; height: 11px; }
+  [data-theme="light"] .theme-switch .knob { transform: translateX(19px); }
+}
+/* Small phones: the name shrinks with the screen, so it always stops 12px short of the switch and stays centred on it. */
+@media (max-width: 389px) {
+  .name { --size: calc((100vw - 119px) * 0.1033); font-size: var(--size); margin-top: calc((28px - var(--size)) * 0.43); }
+}
+
+/* ---- Menu ---- */
+.menu { width: 100%; max-width: none; height: 100dvh; max-height: none; border: 0; background: var(--bg); color: var(--ink); opacity: 0; transition: opacity 0.3s var(--ease), overlay 0.3s allow-discrete, display 0.3s allow-discrete; }
+.menu[open] { opacity: 1; display: flex; align-items: flex-end; padding: 72px var(--margin) calc(var(--margin) + var(--s3)); }
+@starting-style { .menu[open] { opacity: 0; } }
+.menu::backdrop { background: none; }
+.menu li + li { margin-top: var(--s1); }
+.menu li .display { display: block; width: fit-content; font-size: min(clamp(84px, 13vw, 200px), 21dvh); transition: opacity 0.35s var(--ease); }
+.menu li span.display { color: var(--dim); }
+.menu li small { display: inline-block; margin-left: var(--s2); vertical-align: baseline; }
+.menu ul:has(a:hover) .display:not(:hover) { opacity: 0.3; }
+.menu-close { position: absolute; top: 7px; right: calc(var(--margin) - 6px); width: 44px; height: 44px; }
+.menu-close i { position: absolute; left: 6px; top: 21px; width: 32px; height: 2px; background: currentColor; transform: rotate(45deg); }
+.menu-close i + i { transform: rotate(-45deg); }
+@media (max-width: 600px) {
+  .menu li small { margin-left: var(--s1); }
+  .menu-close { top: 5px; right: calc(var(--margin) - 8.5px); }
+  .menu-close i { left: 8.5px; width: 27px; }
+}
+
+/* ---- Home films ---- */
+/* The films stay dark in light mode, because their titles sit on footage. */
+.reel { position: relative; --name-bottom: 41px; --title-inset: 9px; --ink: #f2f1ee; --dim: #8c8b87; --red: #da4a50; color: var(--ink); }
+.film { position: sticky; top: 0; height: 100svh; min-height: 300px; overflow: hidden; background: #000; will-change: transform; }
+.film img, .film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: opacity; }
+.film video { visibility: hidden; }
+.film video.live { visibility: visible; }
+.miss { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #111; color: rgba(242, 241, 238, 0.75); }
+
+/* Readability shading, always on top of the picture: black to transparent only. */
+.film::before, .film::after { content: ""; position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none; }
+.film::before { top: 0; height: 38%; opacity: var(--in, 1); background: linear-gradient(to bottom, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.35) 50%, rgba(0, 0, 0, 0)); }
+.film::after { bottom: 0; height: 60%; background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.35) 45%, rgba(0, 0, 0, 0)); }
+.scrim-r { position: absolute; inset: 0 0 0 auto; width: clamp(72px, 9vw, 140px); z-index: 1; pointer-events: none; background: linear-gradient(to left, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.7) 30%, transparent); }
+
+.titles { position: absolute; z-index: 2; left: var(--margin); right: var(--margin); bottom: calc(var(--margin) + var(--s3)); opacity: 0; transform: translateY(16px); transition: opacity 0.3s var(--ease), transform 0.3s var(--ease); }
+.film.on .titles { opacity: 1; transform: none; transition: opacity 0.45s var(--ease) 0.1s, transform 0.45s var(--ease) 0.1s; }
+.client { font-size: clamp(84px, 12.5vw, 200px); }
+.title { font-size: clamp(28px, 3vw, 48px); line-height: 1; margin-top: var(--s1); color: rgba(242, 241, 238, 0.75); }
+
+/* One centre line for the bar (left) and the director (right): halfway between Fred's name and the film's titles. */
+.hud, .film { --mid: calc((var(--name-bottom) + 100% - var(--margin) - var(--s3) - var(--titles, 200px) + var(--title-inset)) / 2); }
+
+.director { position: absolute; z-index: 2; right: calc(var(--margin) - 4px); top: var(--mid); writing-mode: vertical-rl; white-space: nowrap; font-size: 13px; letter-spacing: 0.08em; opacity: 0; transform: translate(48px, -50%) rotate(180deg); transition: opacity 0.3s var(--ease), transform 0.3s var(--ease); }
+.film.on .director { opacity: 1; transform: translateY(-50%) rotate(180deg); transition: opacity 0.5s var(--ease) 0.3s, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.3s; }
+.director .k { color: rgba(255, 255, 255, 0.6); }
+.director .v { color: var(--red); }
+
+/* The bar, details and arrow stay put while the films move underneath. The details and arrow are inverted against the picture,
+   like the header and like SLAPS: white, blend mode "difference" (Fred, 22 Dec). The blend sits on .hud-in, because .hud must
+   not form a layer of its own: it would then blend with nothing. The bar stays plain white, since a thin line set to
+   "difference" disappears on a mid-grey picture. */
+.hud { position: absolute; inset: 0; display: grid; align-items: start; pointer-events: none; }
+.hud-in { grid-area: 1 / 1; position: sticky; top: 0; z-index: 3; height: 100svh; min-height: 300px; }
+.hud-in.invert { mix-blend-mode: difference; color: #fff; }
+.hud a, .hud button { pointer-events: auto; }
+.bar { position: absolute; left: var(--margin); top: var(--mid); width: 2px; height: 160px; display: flex; flex-direction: column; gap: 4px; transform: translateY(-50%); }
+.bar i { position: relative; flex: 1; background: rgba(255, 255, 255, 0.2); }
+.bar i::after { content: ""; position: absolute; inset: 0; background: var(--ink); transform: scaleY(0); transform-origin: top; }
+.bar i.done::after { transform: none; }
+.bar i.on::after { animation: fill 6s linear forwards; }
+@keyframes fill { to { transform: none; } }
+
+.hint { position: absolute; left: 50%; bottom: calc(var(--margin) + var(--s3)); width: 24px; height: 16px; margin-left: -12px; display: flex; align-items: center; justify-content: center; animation: nudge 1.6s var(--ease) infinite alternate; }
+.hint svg { width: 12px; height: 8px; }
+@keyframes nudge { to { transform: translateY(4px); } }
+
+.details { position: absolute; right: var(--margin); bottom: calc(var(--margin) + var(--s3) + 3px); display: flex; justify-content: flex-end; align-items: baseline; white-space: nowrap; font: 500 11px/1.3 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; }
+.clock { font-variant-numeric: tabular-nums; }
+.details a { position: relative; margin-left: 20px; }
+.details .txt { position: relative; display: inline-block; }
+.details .txt, .clock { transition: transform 0.35s var(--ease); }
+.details .arrow { position: absolute; right: 0; top: 50%; width: 11px; height: 10px; margin-top: -5px; opacity: 0; transform: translateX(6px); transition: opacity 0.35s var(--ease), transform 0.35s var(--ease); }
+.details:has(a:hover) :is(.txt, .clock), .details:has(a:focus-visible) :is(.txt, .clock) { transform: translateX(-20px); }
+.details a:is(:hover, :focus-visible) .arrow { opacity: 1; transform: none; }
+.live { position: absolute; left: -14px; top: 3px; width: 7px; height: 7px; background: var(--red); animation: blink 1.1s ease-in-out infinite alternate; }
+@keyframes blink { to { opacity: 0.15; } }
+
+/* The last film melts into the page below.
+   Dark: it thins out into black inside the screen.
+   Light: the titles are white, so the fade starts beneath them. The film runs on past the screen by one section gap,
+   and the overlap is taken back, so nothing on the page moves when the theme changes. */
+:root:not([data-theme="light"]) .film:last-child { background: none; }
+:root:not([data-theme="light"]) .film:last-child :is(img, video) { mask-image: linear-gradient(to top, transparent 0, #000 38%); }
+:root:not([data-theme="light"]) .film:last-child::after { background: linear-gradient(to top, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.45) 22%, rgba(0, 0, 0, 0.25) 55%, rgba(0, 0, 0, 0)); }
+[data-theme="light"] .reel { --run: var(--s6); margin-bottom: calc(-1 * var(--run)); }
+[data-theme="light"] .hud { bottom: var(--run); }
+[data-theme="light"] .film:last-child { --fade: calc(var(--run) + var(--margin) + 16px); height: calc(max(100svh, 300px) + var(--run)); mask-image: linear-gradient(to top, transparent 0, rgba(0, 0, 0, 0.08) calc(var(--fade) * 0.15), rgba(0, 0, 0, 0.5) calc(var(--fade) * 0.5), rgba(0, 0, 0, 0.92) calc(var(--fade) * 0.85), #000 var(--fade)); }
+[data-theme="light"] .film:last-child .titles { bottom: calc(var(--margin) + var(--s3) + var(--run)); }
+[data-theme="light"] .film:last-child .director { top: calc(var(--mid) - var(--run) / 2); }
+
+/* Tablet: the details take two short lines, so they clear the arrow and the titles. */
+@media (max-width: 1000px) {
+  .details { bottom: calc(var(--margin) + var(--s3) + 1px); flex-direction: column; align-items: flex-start; gap: var(--s1); }
+  .details a { margin-left: 14px; }
+}
+/* Phones: no details line, a darker picture and stronger shading. */
+@media (max-width: 600px) {
+  .reel { --name-bottom: 37px; --title-inset: 4px; }
+  .details { display: none; }
+  .film img, .film video { filter: brightness(0.78); }
+  .film::before { height: 30%; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0)); }
+  .film::after { height: 72%; background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.5) 45%, rgba(0, 0, 0, 0)); }
+  .scrim-r { background: linear-gradient(to left, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.88) 42%, transparent); }
+}
+/* Short screens (a phone on its side, a zoomed-in laptop): titles shrink so they stay on screen. */
+@media (max-height: 560px) {
+  .client { font-size: min(clamp(84px, 12.5vw, 200px), 26vh); }
+  .bar { height: min(160px, 36vh); }
+}
+/* Very short and wide: no height for a vertical credit, so it lies flat where the details line was. */
+@media (max-height: 479px) and (min-width: 601px) {
+  .details { display: none; }
+  .director, .film.on .director { writing-mode: horizontal-tb; top: auto; right: var(--margin); bottom: calc(var(--margin) + var(--s3) + 3px); transform: none; line-height: 1; }
+  [data-theme="light"] .film:last-child .director { top: auto; bottom: calc(var(--margin) + var(--s3) + 3px + var(--run)); }
+}
+
+/* ---- Footer ---- */
+.foot { padding: var(--s6) var(--margin) var(--s3); }
+.foot .big { display: block; text-align: left; font-size: clamp(72px, 11vw, 180px); transition: opacity 0.35s var(--ease); }
+.foot .big:hover { opacity: 0.6; }
+.bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s2); margin-top: var(--s4); }
+.bottom nav { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.link { border-bottom: 1px solid transparent; transition: border-color 0.35s var(--ease); }
+.link:is(:hover, :focus-visible) { border-color: currentColor; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .grain i:first-child { opacity: 1; }
+}
