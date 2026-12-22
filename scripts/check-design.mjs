@@ -30,6 +30,13 @@ function badGradient(line) {
   });
 }
 
+// The light/dark switch is the one rounded thing on the site (Fred, 22 Dec 2026). Only the corner rule, only lines
+// where every rounded rule starts with the switch's own class (theme-switch / theme-btn). Everything else stays square.
+const isSwitch = line => {
+  const rules = line.split("}").filter(r => /border[a-z-]*-radius/i.test(r));
+  return rules.length > 0 && rules.every(r => /^\s*(?:\.head\s+)?\.theme-(?:switch|btn)\b/.test(r));
+};
+
 const errors = [], warnings = [];
 function walk(dir) {
   for (const name of readdirSync(dir)) {
@@ -46,7 +53,7 @@ function walk(dir) {
     if (!CODE.has(ext)) continue;
     const lines = readFileSync(p, "utf8").split("\n");
     lines.forEach((line, i) => {
-      for (const r of RULES) { let hit; if (r.test) hit = r.test(line); else { r.re.lastIndex = 0; hit = r.re.test(line); } if (hit) errors.push(`${rel}:${i + 1}: ${r.name}\n    ${line.trim().slice(0, 120)}`); }
+      for (const r of RULES) { let hit; if (r.test) hit = r.test(line); else { r.re.lastIndex = 0; hit = r.re.test(line); } if (hit && !(r.name.startsWith("non-zero corner radius") && isSwitch(line))) errors.push(`${rel}:${i + 1}: ${r.name}\n    ${line.trim().slice(0, 120)}`); }
     });
   }
 }
