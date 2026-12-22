@@ -26,13 +26,14 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - No film pictures or clips go in, not even test ones, until Fred has loaded the right files (Fred, 22 Dec). The repo is public and its history keeps everything.
 - Header and the bottom line on the films (details and arrow): white text with `mix-blend-mode: difference`, as SLAPS does (Fred, 22 Dec).
 - Menu icon (Fred, 22 Dec): three fine lines, 2px / 1px / 2px, the middle one thinnest.
+- Award logos (Fred, 22 Dec): one colour, white on transparent, flipped to black in light mode. No coloured ones.
 - Testimonials (Fred, 22 Dec): job title and organisation in small caps labels; the person's name stays in normal case. Every line, name and job title sits level, however long the quote is.
 - Copy: only Fred's own words, taken from his current site or his messages. Never invent taglines or CTAs.
 - Spacing snaps to 8 / 16 / 24 / 48 / 96 / 160px.
 - Alignment (Fred, 21 Dec): every left text edge sits on the page margin or a work-grid column line. Items in one row share one top line. Nothing floats on its own.
 - Check alignment by measuring, not by eye: in each review, measure where the letters actually start (top and left) at 1440, 1000 and 390px. Anything more than 2px off its line is a bug.
 - Work grid: 16:9 tiles, 3 columns on desktop, gap 6px, page margin 12 to 26px. The About cards use the same columns and 6px gap, so their edges sit on the Work grid lines (Fred, 21 Dec).
-- Motion: opacity and transform only, 0.3 to 0.5s ease-out. Exception: the old site's scramble-in text on labels (Fred, 21 Dec). No bounce or spring easing. Respect `prefers-reduced-motion`.
+- Motion: opacity and transform only, 0.3 to 0.5s ease-out. Exception: the old site's scramble-in text on labels (Fred, 21 Dec). Every scramble plays each time it comes into view, scrolling down or back up, and so do the messages over the headshot: three dots, then the message (Fred, 22 Dec). No bounce or spring easing. Respect `prefers-reduced-motion`.
 - Moving grain on the black background, matching the old site: black/white noise, 3 frames at 150ms, tiled at 240px, opacity 0.06 (Fred, 21 Dec: 0.1 looked like flashing), blend lighten, behind content. Drawn in code (no GIF).
 
 ## Never do (enforced by `scripts/check-design.mjs` where possible)

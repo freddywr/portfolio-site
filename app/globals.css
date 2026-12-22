@@ -44,6 +44,10 @@ ul { list-style: none; }
 /* Some computers round every letter to a whole pixel, which made the name 11px wider on small screens. This keeps widths exact. */
 .name, .display { text-rendering: geometricPrecision; }
 .display { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: -0.02em; line-height: 0.85; }
+/* Unscrambling text: each random character lies on top of the letter it stands for. */
+.noise { position: relative; }
+.noise > span, .unread { opacity: 0; }
+.noise > i { position: absolute; left: 0; top: 0; font-style: inherit; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---- Grain: black and white noise, 3 frames at 150ms, tiled at 240px ---- */
@@ -291,7 +295,8 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .c-background .lab, .c-background b { color: var(--ink); font-weight: 400; }
 .c-background p + p { margin-top: var(--s3); }
 .signature { display: block; width: 111px; height: auto; margin-top: 20px; }
-[data-theme="light"] :is(.signature, .award img[src$=".svg"], .award img[src*="campaign-c"]) { filter: invert(1); }
+/* The signature and the award logos are white on transparent, so light mode just flips them to black. */
+[data-theme="light"] :is(.signature, .award img) { filter: invert(1); }
 .c-photos { flex: 1 1 auto; min-height: 320px; padding: 0; }
 
 .rows { display: grid; gap: 15px; }
@@ -333,13 +338,27 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .climber.two li { height: 84px; }
 @keyframes climb { to { transform: translateY(-50%); } }
 
-/* Rows rise in one after another as a card scrolls into view, and the chat lines pop up in turn. */
-.rv :is(.rise, .chat > *) { opacity: 0; transform: translateY(24px); }
-.rv.in :is(.rise, .chat > *) { opacity: 1; transform: none; transition: opacity 0.5s var(--ease), transform 0.5s var(--ease); }
-.rv .chat > * { transform: translateY(8px) scale(0.92); transform-origin: 0 100%; }
-.rv.in .chat > :nth-child(2) { transition-delay: 0.9s; }
-.rv.in .chat > :nth-child(3) { transition-delay: 1.8s; }
-.rv.in .chat > :nth-child(4) { transition-delay: 2.7s; }
+/* Rows rise in one after another as a card scrolls into view. */
+.rv .rise { opacity: 0; transform: translateY(24px); }
+.rv.in .rise { opacity: 1; transform: none; transition: opacity 0.5s var(--ease), transform 0.5s var(--ease); }
+
+/* The messages: the outer box slides up, the glass inside grows from its bottom left corner (see Chat.tsx).
+   The fade has to be on the glass itself: on a box around it, the glass would lose sight of the photo. */
+.message.sent { transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.message .glass, .dots { display: block; transform-origin: 0 100%; }
+.unsent .glass { opacity: 0; transform: scale(0.6); pointer-events: none; }
+.unsent .words { opacity: 0; }
+.sent .glass { transition: opacity 0.3s var(--ease), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+.sent .words { transition: opacity 0.35s var(--ease) 0.1s, background-color 0.35s var(--ease); }
+.dots { position: absolute; left: 0; bottom: 0; opacity: 0; transform: scale(0.6); transition: opacity 0.15s var(--ease), transform 0s 0.15s; }
+.dots.on { opacity: 1; transform: none; transition: opacity 0.3s var(--ease), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.dots i { display: inline-block; width: 6px; height: 6px; margin-right: 5px; background: #fff; opacity: 0.35; }
+.glass i { border-radius: 50%; }
+.dots i:last-of-type { margin-right: 0; }
+.dots.on i { animation: typing 0.45s var(--ease) infinite alternate; }
+.dots i:nth-of-type(2) { animation-delay: 0.15s; }
+.dots i:nth-of-type(3) { animation-delay: 0.3s; }
+@keyframes typing { to { opacity: 1; } }
 
 @media (max-width: 1000px) {
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 402px auto auto auto auto auto; }

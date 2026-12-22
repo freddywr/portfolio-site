@@ -15,9 +15,9 @@ export function Testimonials() {
             <figure key={i} aria-hidden={i >= testimonials.length || undefined}>
               <blockquote>{quote}</blockquote>
               <figcaption>
-                <Scramble text={name} onSight />
+                <Scramble text={name} />
                 <small>
-                  <Scramble text={job} onSight />
+                  <Scramble text={job} />
                 </small>
               </figcaption>
             </figure>

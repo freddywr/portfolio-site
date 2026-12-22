@@ -87,15 +87,45 @@ test("every testimonial's line and name sit level", async ({ page }) => {
   expect(await tops(".strip small")).toHaveLength(1);
 });
 
-test("the messages pop up in turn as glass that bends the headshot behind it", async ({ page }) => {
+test("the messages arrive in turn as glass, and play again each time the headshot comes back", async ({ page }) => {
   await page.goto("/");
-  const bubbles = page.locator(".chat .glass");
+  const bubbles = page.locator(".message .glass");
   await expect(bubbles).toHaveText([...about.chat, about.chatButton]);
-  await page.locator(".c-portrait").evaluate((el) => el.scrollIntoView({ block: "center" }));
-  await expect(bubbles.first()).toHaveCSS("opacity", "1");
-  await expect(bubbles.last()).toHaveCSS("opacity", "0");
-  await expect(bubbles.last()).toHaveCSS("opacity", "1");
-  for (const bubble of await bubbles.all()) await expect(bubble).toHaveCSS("backdrop-filter", /url\(.*#lens-/);
+  const jump = (selector: string) => page.locator(selector).evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  for (const elsewhere of [".testimonials", ".wall"]) {
+    await jump(".c-portrait");
+    await expect(page.locator(".dots")).toHaveClass(/\bon\b/);
+    await expect(bubbles.first()).toHaveCSS("opacity", "1");
+    await expect(bubbles.last()).toHaveCSS("opacity", "0");
+    await expect(bubbles.last()).toHaveCSS("opacity", "1");
+    await expect(page.locator(".dots")).toHaveCSS("opacity", "0");
+    for (const bubble of await bubbles.all()) await expect(bubble).toHaveCSS("backdrop-filter", /url\(.*#lens-/);
+    await jump(elsewhere);
+    await expect(bubbles.first()).toHaveCSS("opacity", "0");
+  }
+});
+
+test("reaching the email button by keyboard brings every message in at once", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".chat button").focus();
+  for (const bubble of await page.locator(".message .glass").all()) await expect(bubble).toHaveCSS("opacity", "1", { timeout: 1000 });
+});
+
+test("labels unscramble every time they come into view, down and back up, without moving", async ({ page }) => {
+  await page.goto("/");
+  const label = page.locator(".c-education .lab");
+  const jump = (selector: string) => page.locator(selector).evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  const widest = () => label.locator("> span").evaluate((el) => Math.round(Math.max(...[...el.children].map((child) => child.getBoundingClientRect().width), 0)));
+  for (const elsewhere of [".testimonials", ".wall"]) {
+    await jump(elsewhere);
+    await expect(label.locator(".unread")).toHaveText("Education"); // hidden, waiting for its turn
+    const before = await widest();
+    await jump(".c-education .lab");
+    await expect(label.locator(".noise").first()).toBeAttached();
+    expect(Math.abs((await widest()) - before)).toBeLessThanOrEqual(1);
+    await expect(label.locator(".noise")).toHaveCount(0);
+    await expect(label).toHaveText("Education");
+  }
 });
 
 test("every logo and the headshot load", async ({ page }) => {

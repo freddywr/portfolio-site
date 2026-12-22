@@ -1,8 +1,8 @@
 import Image from "next/image";
 import { about, agencies, awards, clients, education, experience, licences, type Brand, type Row } from "@/content/about";
 import { site } from "@/content/site";
+import { Chat } from "./Chat";
 import { CopyEmail } from "./CopyEmail";
-import { Glass } from "./Glass";
 import { Reveal } from "./Reveal";
 import { Scramble } from "./Scramble";
 import { Ticker } from "./Ticker";
@@ -36,14 +36,7 @@ export function About() {
           ) : (
             <span className="miss label">Image missing</span>
           )}
-          <div className="chat">
-            {about.chat.map((line) => (
-              <Glass key={line}>{line}</Glass>
-            ))}
-            <Glass className="bright">
-              <CopyEmail email={site.email} label={about.chatButton} done="Email copied" />
-            </Glass>
-          </div>
+          <Chat />
         </div>
 
         <div className="card c-experience">
@@ -127,7 +120,7 @@ export function About() {
 function Label({ text }: { text: string }) {
   return (
     <h3 className="lab">
-      <Scramble text={text} onSight />
+      <Scramble text={text} />
     </h3>
   );
 }

@@ -42,7 +42,7 @@ export const awards: { year: string; name: string; role: string; logo?: string }
   { year: "2026", name: "Shorty Impact Award", role: "Production Manager", logo: "/about/badges/shorty.svg" },
   { year: "2020", name: "No.1 Regional Agency", role: "Production Manager", logo: "/about/badges/campaign-c.webp" },
   { year: "2019", name: "No.1 Regional Agency", role: "Production Manager", logo: "/about/badges/campaign-c.webp" },
-  { year: "2019", name: "Most Memorable Brand on TV", role: "Production Manager", logo: "/about/badges/memorable.webp" },
+  { year: "2019", name: "Most Memorable Brand on TV", role: "Production Manager", logo: "/about/badges/memorable.svg" },
   { year: "2018", name: "No.1 Regional Agency", role: "Production Manager", logo: "/about/badges/campaign-c.webp" },
   { year: "2017", name: "Royal Television Society Award", role: "Producer", logo: "/about/badges/rts.webp" },
 ];
