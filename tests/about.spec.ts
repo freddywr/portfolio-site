@@ -16,7 +16,7 @@ test("the menu goes to About, which holds the CV, the current job, clients and t
   await expect(section.getByRole("link", { name: "Download CV" })).toHaveAttribute("href", site.links.cv);
   await expect(section.locator(".row.now")).toHaveCount(1);
   await expect(section.locator(".row.now")).toContainText(experience[0]!.title);
-  for (const { name } of clients) await expect(section.locator(".c-clients li", { hasText: name }).first()).toBeAttached();
+  for (const { name } of clients) await expect(section.locator(".c-clients").getByAltText(name, { exact: true })).toBeAttached();
   // Everything in a strip is there twice so it can loop, but is read out once.
   await expect(section.locator(".c-clients li:not([aria-hidden])")).toHaveCount(clients.length);
   await expect(page.locator(".strip figure:not([aria-hidden])")).toHaveCount(testimonials.length);
@@ -79,6 +79,33 @@ test("Fred's name steps aside while a card is behind it", async ({ page }) => {
   await expect(name).toHaveCSS("opacity", "1");
 });
 
+test("every testimonial's line and name sit level", async ({ page }) => {
+  await page.goto("/");
+  const tops = (selector: string) => page.locator(selector).evaluateAll((found) => [...new Set(found.map((el) => Math.round(el.getBoundingClientRect().top)))]);
+  expect(await tops(".strip blockquote")).toHaveLength(1);
+  expect(await tops(".strip figcaption")).toHaveLength(1);
+  expect(await tops(".strip small")).toHaveLength(1);
+});
+
+test("the messages pop up in turn as glass that bends the headshot behind it", async ({ page }) => {
+  await page.goto("/");
+  const bubbles = page.locator(".chat .glass");
+  await expect(bubbles).toHaveText([...about.chat, about.chatButton]);
+  await page.locator(".c-portrait").evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await expect(bubbles.first()).toHaveCSS("opacity", "1");
+  await expect(bubbles.last()).toHaveCSS("opacity", "0");
+  await expect(bubbles.last()).toHaveCSS("opacity", "1");
+  for (const bubble of await bubbles.all()) await expect(bubble).toHaveCSS("backdrop-filter", /url\(.*#lens-/);
+});
+
+test("every logo and the headshot load", async ({ page }) => {
+  await page.goto("/#about");
+  const pictures = page.locator(".about img");
+  expect(await pictures.count()).toBeGreaterThan(clients.length);
+  await pictures.evaluateAll((found) => found.forEach((img) => ((img as HTMLImageElement).loading = "eager")));
+  await expect.poll(() => pictures.evaluateAll((found) => (found as HTMLImageElement[]).filter((img) => !img.complete || !img.naturalWidth).map((img) => img.src))).toEqual([]);
+});
+
 test("reduced motion: everything is there at once, and the testimonials scroll by hand", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
@@ -96,6 +123,7 @@ for (const theme of ["dark", "light"] as const) {
     await page.emulateMedia({ reducedMotion: "reduce" }); // rows already in place, so their contrast is measured too
     await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
     await page.goto("/#about");
+    await expect(page.locator(".slider")).toHaveAttribute("tabindex", "0"); // the page has finished starting up
     const { violations } = await new AxeBuilder({ page }).include(".about").include(".testimonials").analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
   });

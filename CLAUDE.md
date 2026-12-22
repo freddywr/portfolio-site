@@ -15,7 +15,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Only one Claude session works in this repo at a time.
 
 ## Design rules (measured from the inspo sites, Dec 2026)
-- Corner radius: 0 everywhere. No pills, no rounded buttons, no cards. One rounded thing only: the light/dark switch, a pill with a round moon/sun knob and no words beside it (Fred, 22 Dec). Other exception: the About page copies the old site's About cards almost exactly (Fred, 21 Dec): same 3 columns, card order, sizes and contents, 1px borders, square corners. 2 columns at tablet, 1 on phones.
+- Corner radius: 0 everywhere. No pills, no rounded buttons, no cards. Two rounded things only. First, the light/dark switch, a pill with a round moon/sun knob and no words beside it (Fred, 22 Dec). Second exception: the messages over Fred's headshot on About are liquid glass text bubbles, 18px corners (Fred, 22 Dec). Other exception: the About page copies the old site's About cards almost exactly (Fred, 21 Dec): same 3 columns, card order, sizes and contents, 1px borders, square corners. 2 columns at tablet, 1 on phones.
 - Background is black by default. A light mode toggle sits left of the menu button (Fred, 21 Dec): off-white #f2f1ee page, near-black text, red #B8323A; films and work tiles stay dark. The choice is remembered per device.
 - Dark mode: Text is off-white, plus two greys. One accent: red `#DA4A50` (Fred, 21 Dec: brightened from #C0353F so 13px text passes AA), only on the pulsing dot, director names and the current role in About > Experience (Fred, 21 Dec). Titles and the progress bar stay off-white.
 - Type: two fonts. System Helvetica stack (`"Helvetica Neue", Helvetica, Arial, sans-serif`) for body, UI and labels. League Gothic (free, self-hosted) for big titles in caps. No gothic/blackletter (Fred dropped it, 21 Dec). No mono, no other fonts.
@@ -26,7 +26,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - No film pictures or clips go in, not even test ones, until Fred has loaded the right files (Fred, 22 Dec). The repo is public and its history keeps everything.
 - Header and the bottom line on the films (details and arrow): white text with `mix-blend-mode: difference`, as SLAPS does (Fred, 22 Dec).
 - Menu icon (Fred, 22 Dec): three fine lines, 2px / 1px / 2px, the middle one thinnest.
-- Testimonials (Fred, 22 Dec): job title and organisation in small caps labels; the person's name stays in normal case.
+- Testimonials (Fred, 22 Dec): job title and organisation in small caps labels; the person's name stays in normal case. Every line, name and job title sits level, however long the quote is.
 - Copy: only Fred's own words, taken from his current site or his messages. Never invent taglines or CTAs.
 - Spacing snaps to 8 / 16 / 24 / 48 / 96 / 160px.
 - Alignment (Fred, 21 Dec): every left text edge sits on the page margin or a work-grid column line. Items in one row share one top line. Nothing floats on its own.
@@ -36,7 +36,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Moving grain on the black background, matching the old site: black/white noise, 3 frames at 150ms, tiled at 240px, opacity 0.06 (Fred, 21 Dec: 0.1 looked like flashing), blend lighten, behind content. Drawn in code (no GIF).
 
 ## Never do (enforced by `scripts/check-design.mjs` where possible)
-- No Inter, Roboto, Geist or Poppins. No box-shadows, glassmorphism or backdrop blur.
+- No Inter, Roboto, Geist or Poppins. No box-shadows, glassmorphism or backdrop blur, except the message bubbles over the headshot (Fred, 22 Dec).
 - No gradients, except black-to-transparent readability scrims behind titles on video and thumbnails (Fred, 21 Dec).
 - No new npm packages without Fred's OK. List the package and its reason in the PR.
 - No GIFs. Hover clips are MP4 (720p, about 2.5 Mbps, under 2 MB). Stills are under 300 KB.

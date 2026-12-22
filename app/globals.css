@@ -176,7 +176,7 @@ ul { list-style: none; }
    Light: the titles are white, so the fade starts beneath them. The film runs on past the screen by one section gap,
    and the overlap is taken back, so nothing on the page moves when the theme changes. */
 :root:not([data-theme="light"]) .film:last-child { background: none; }
-:root:not([data-theme="light"]) .film:last-child :is(img, video) { mask-image: linear-gradient(to top, transparent 0, #000 38%); }
+:root:not([data-theme="light"]) .film:last-child :is(img, video, .miss, .scrim-r) { mask-image: linear-gradient(to top, transparent 0, rgba(0, 0, 0, 0.05) 8%, rgba(0, 0, 0, 0.2) 17%, rgba(0, 0, 0, 0.5) 28%, rgba(0, 0, 0, 0.8) 39%, rgba(0, 0, 0, 0.95) 48%, #000 56%); }
 :root:not([data-theme="light"]) .film:last-child::after { background: linear-gradient(to top, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.45) 22%, rgba(0, 0, 0, 0.25) 55%, rgba(0, 0, 0, 0)); }
 [data-theme="light"] .reel { --run: var(--s6); margin-bottom: calc(-1 * var(--run)); }
 [data-theme="light"] .hud { bottom: var(--run); }
@@ -276,13 +276,23 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 
 .c-portrait img { object-fit: cover; object-position: 50% 30%; filter: grayscale(1); }
 .chat { position: absolute; z-index: 1; left: var(--s2); bottom: var(--s2); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; line-height: 1.1; }
-.chat > span:not(.sr) { padding: 8px 12px; background: #fff; color: #212121; }
-.chat button { padding: 10px 14px 10px 12px; background: rgba(255, 255, 255, 0.12); color: #f2f1ee; line-height: 14px; transition: background-color 0.35s var(--ease); }
-.chat button:is(:hover, :focus-visible) { background: rgba(255, 255, 255, 0.24); }
+/* Liquid glass, for these bubbles only (Fred, 22 Dec): a tinted lens with a bright rim. The tint keeps white text readable on the photo. */
+.glass { position: relative; padding: 11px 15px; border-radius: 18px; color: #fff; line-height: 14px; }
+.glass { background: rgba(24, 24, 24, 0.14); backdrop-filter: blur(7px) saturate(1.5) brightness(0.7); }
+.glass { box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.28), inset 1px 1.5px 1.5px -0.5px rgba(255, 255, 255, 0.75), inset -1px -1.5px 1.5px -0.5px rgba(255, 255, 255, 0.4), 0 6px 20px rgba(0, 0, 0, 0.22); }
+.glass.lens { backdrop-filter: blur(1px) var(--lens) blur(1px) saturate(1.5) brightness(0.7); }
+.glass.bright { padding: 0; background: rgba(255, 255, 255, 0.8); color: #111; }
+.glass button { padding: 11px 15px; border-radius: 18px; line-height: 14px; transition: background-color 0.35s var(--ease); }
+.glass button:is(:hover, :focus-visible) { background: #fff; }
+.glass svg { position: absolute; }
+@media (prefers-reduced-transparency: reduce) { .glass { background: #1c1c1c; } .glass.bright { background: #fff; } }
 
 .c-background { font-size: 14px; line-height: 21px; color: var(--quiet); }
 .c-background .lab, .c-background b { color: var(--ink); font-weight: 400; }
 .c-background p + p { margin-top: var(--s3); }
+.award img[src*="wordley"] { width: 40px; height: 40px; margin-left: 4px; } /* a solid square looks bigger than the rest */
+.signature { display: block; width: 111px; height: auto; margin-top: 20px; }
+[data-theme="light"] :is(.signature, .award img[src$=".svg"]) { filter: invert(1); }
 .c-photos { flex: 1 1 auto; min-height: 320px; padding: 0; }
 
 .rows { display: grid; gap: 15px; }
@@ -315,7 +325,7 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .climber ul { position: absolute; inset: 0 0 auto; animation: climb 34s linear infinite; }
 .climber li { display: flex; align-items: center; justify-content: center; height: 72px; padding: 0 12px; text-align: center; color: var(--quiet); transition: color 0.35s var(--ease); }
 .climber li:hover { color: var(--ink); }
-.climber img { width: auto; max-width: min(100%, 124px); height: auto; max-height: 44px; object-fit: contain; filter: grayscale(1) brightness(2); opacity: 0.6; transition: opacity 0.35s var(--ease); }
+.climber img { width: auto; height: auto; max-height: 44px; object-fit: contain; filter: grayscale(1) brightness(2); opacity: 0.6; transition: opacity 0.35s var(--ease); }
 [data-theme="light"] .climber img { filter: grayscale(1) brightness(2) invert(1); opacity: 0.7; }
 .climber li:hover img { opacity: 1; }
 .c-clients { display: flex; flex-direction: column; }
@@ -325,9 +335,9 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 @keyframes climb { to { transform: translateY(-50%); } }
 
 /* Rows rise in one after another as a card scrolls into view, and the chat lines pop up in turn. */
-.rv :is(.rise, .chat > *) { opacity: 0; transform: translateY(24px); transition: opacity 0.5s var(--ease), transform 0.5s var(--ease); }
-.rv.in :is(.rise, .chat > *) { opacity: 1; transform: none; }
-.rv .chat > * { transform: translateY(6px); }
+.rv :is(.rise, .chat > *) { opacity: 0; transform: translateY(24px); }
+.rv.in :is(.rise, .chat > *) { opacity: 1; transform: none; transition: opacity 0.5s var(--ease), transform 0.5s var(--ease); }
+.rv .chat > * { transform: translateY(8px) scale(0.92); transform-origin: 0 100%; }
 .rv.in .chat > :nth-child(2) { transition-delay: 0.9s; }
 .rv.in .chat > :nth-child(3) { transition-delay: 1.8s; }
 .rv.in .chat > :nth-child(4) { transition-delay: 2.7s; }
@@ -356,8 +366,9 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 /* ---- Testimonials: one slow sideways strip, out to both edges of the screen ---- */
 .testimonials { padding-top: var(--s6); }
 .slider { overflow: hidden; padding-left: var(--margin); }
-.strip { display: flex; align-items: flex-start; width: max-content; animation: slide 90s linear infinite; }
-.strip figure { flex: none; width: 359px; margin-right: var(--s4); font-size: 13px; line-height: 20px; }
+/* Two shared rows, quotes and names, so every line and name sits level however long the quote is (Fred, 22 Dec). */
+.strip { display: grid; grid-template-rows: auto auto; grid-auto-flow: column; width: max-content; animation: slide 90s linear infinite; }
+.strip figure { grid-row: span 2; display: grid; grid-template-rows: subgrid; width: 359px; margin-right: var(--s4); font-size: 13px; line-height: 20px; }
 .strip blockquote { opacity: 0.75; }
 .strip blockquote::before { content: "\201C"; }
 .strip blockquote::after { content: "\201D"; }

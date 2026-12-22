@@ -73,6 +73,13 @@ test("the header and the bottom line invert against the picture", async ({ page 
   await expect(page.locator(".hud")).toHaveCSS("z-index", "auto");
 });
 
+test("in dark mode everything behind the last film's titles thins out into the grain", async ({ page }) => {
+  await open(page);
+  const layers = page.locator(".film").last().locator("img, video, .miss, .scrim-r");
+  expect(await layers.count()).toBeGreaterThan(1);
+  for (const layer of await layers.all()) await expect(layer).toHaveCSS("mask-image", /^linear-gradient\((0deg|to top), rgba\(0, 0, 0, 0\) 0/);
+});
+
 test("a film without a picture says so", async ({ page }) => {
   await open(page);
   await expect(page.locator(".reel").getByText("Image missing")).toHaveCount(homeFilms.filter((film) => !film.still).length);

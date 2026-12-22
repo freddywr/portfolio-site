@@ -2,6 +2,7 @@ import Image from "next/image";
 import { about, agencies, awards, clients, education, experience, licences, type Brand, type Row } from "@/content/about";
 import { site } from "@/content/site";
 import { CopyEmail } from "./CopyEmail";
+import { Glass } from "./Glass";
 import { Reveal } from "./Reveal";
 import { Scramble } from "./Scramble";
 import { Ticker } from "./Ticker";
@@ -37,9 +38,11 @@ export function About() {
           )}
           <div className="chat">
             {about.chat.map((line) => (
-              <span key={line}>{line}</span>
+              <Glass key={line}>{line}</Glass>
             ))}
-            <CopyEmail email={site.email} label={about.chatButton} done="Email copied" />
+            <Glass className="bright">
+              <CopyEmail email={site.email} label={about.chatButton} done="Email copied" />
+            </Glass>
           </div>
         </div>
 
@@ -63,6 +66,7 @@ export function About() {
                 {paragraph.split("*").map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))}
               </p>
             ))}
+            <Image className="signature" src="/about/signature.webp" alt={`${site.name}’s signature`} width={326} height={104} unoptimized />
           </div>
           <div className="card c-photos">
             <span className="miss label">Image missing</span>
@@ -79,7 +83,7 @@ export function About() {
           <ul className="rows">
             {licences.map(({ title, issued, logo }) => (
               <li className={logo ? "licence rise" : "rise"} key={title}>
-                {logo && <Image src={logo} alt="" width={48} height={48} />}
+                {logo && <Image src={logo} alt="" width={48} height={48} unoptimized />}
                 <span>
                   {title}
                   <span className="quiet">{issued}</span>
@@ -103,7 +107,7 @@ export function About() {
               // Focusable, so the role that appears on hover can be reached from the keyboard too.
               <li className={logo ? "award rise" : "award plain rise"} key={year + name} tabIndex={0}>
                 <span className="quiet">{year}</span>
-                {logo && <Image src={logo} alt="" width={48} height={48} />}
+                {logo && <Image src={logo} alt="" width={48} height={48} unoptimized />}
                 <span className="what">
                   {name}
                   <span className="role">
@@ -156,7 +160,7 @@ function Brands({ brands }: { brands: Brand[] }) {
     <ul>
       {twice.map(({ name, logo }, i) => (
         <li key={i} aria-hidden={i >= brands.length || undefined}>
-          {logo ? <Image src={logo} alt={name} width={160} height={44} /> : name}
+          {logo ? <Image {...logo} alt={i < brands.length ? name : ""} style={{ maxWidth: `min(100%, 124px, ${logo.width / 2}px)` }} unoptimized /> : name}
         </li>
       ))}
     </ul>

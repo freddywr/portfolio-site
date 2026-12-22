@@ -4,8 +4,8 @@
 export const about = {
   intro:
     "Award-winning Creative Producer with 7+ years’ experience leading 360° end-to-end production across Social, TVCs, Radio, DOOH, OOH, and Print for globally recognised brands and high-profile talent.",
-  /** 3:4 or taller, at least 960px wide. */
-  portrait: undefined as string | undefined,
+  /** At least 960px wide. */
+  portrait: "/about/portrait.jpg" as string | undefined,
   chat: ["Hey what's up!", "Great to have you here", "Drop me an email if you'd like to chat!"],
   chatButton: "Send me an email",
   /** Words between *stars* are brighter. */
@@ -33,56 +33,57 @@ export const education: Row[] = [
 ];
 
 export const licences: { title: string; issued: string; logo?: string }[] = [
-  { title: "Clearcast Advanced Training Certificate", issued: "Issued May 2021" },
-  { title: "Clearcast Basic Training Certificate", issued: "Issued March 2021" },
-  { title: "APLH Level 2 Personal License Award", issued: "Issued February 2017" },
+  { title: "Clearcast Advanced Training Certificate", issued: "Issued May 2021", logo: "/about/badges/clearcast.webp" },
+  { title: "Clearcast Basic Training Certificate", issued: "Issued March 2021", logo: "/about/badges/clearcast.webp" },
+  { title: "APLH Level 2 Personal License Award", issued: "Issued February 2017", logo: "/about/badges/aplh.webp" },
 ];
 
 export const awards: { year: string; name: string; role: string; logo?: string }[] = [
-  { year: "2026", name: "Shorty Impact Award", role: "Production Manager" },
-  { year: "2020", name: "No.1 Regional Agency", role: "Production Manager" },
-  { year: "2019", name: "No.1 Regional Agency", role: "Production Manager" },
-  { year: "2019", name: "Most Memorable Brand on TV", role: "Production Manager" },
-  { year: "2018", name: "No.1 Regional Agency", role: "Production Manager" },
-  { year: "2017", name: "Royal Television Society Award", role: "Producer" },
+  { year: "2026", name: "Shorty Impact Award", role: "Production Manager", logo: "/about/badges/shorty.svg" },
+  { year: "2020", name: "No.1 Regional Agency", role: "Production Manager", logo: "/about/badges/wordley-c.webp" },
+  { year: "2019", name: "No.1 Regional Agency", role: "Production Manager", logo: "/about/badges/wordley-c.webp" },
+  { year: "2019", name: "Most Memorable Brand on TV", role: "Production Manager", logo: "/about/badges/memorable.webp" },
+  { year: "2018", name: "No.1 Regional Agency", role: "Production Manager", logo: "/about/badges/wordley-c.webp" },
+  { year: "2017", name: "Royal Television Society Award", role: "Producer", logo: "/about/badges/rts.webp" },
 ];
 
-export type Brand = { name: string; logo?: string };
+/** Logo sizes are the file's own; it shows at half that or less, so it stays sharp. */
+export type Brand = { name: string; logo?: { src: string; width: number; height: number } };
 
 export const agencies: Brand[] = [
-  { name: "Wordley" },
-  { name: "Earth Minutes" },
-  { name: "Pinpoint Media" },
-  { name: "dentsu" },
-  { name: "Carat" },
-  { name: "Bearhouse Media" },
-  { name: "282" },
+  { name: "Wordley", logo: { src: "/about/agencies/wordley.webp", width: 170, height: 44 } },
+  { name: "Earth Minutes", logo: { src: "/about/agencies/earth-minutes.webp", width: 182, height: 71 } },
+  { name: "Pinpoint Media", logo: { src: "/about/agencies/pinpoint-media.webp", width: 212, height: 55 } },
+  { name: "dentsu", logo: { src: "/about/agencies/dentsu.webp", width: 170, height: 37 } },
+  { name: "Carat", logo: { src: "/about/agencies/carat.webp", width: 181, height: 50 } },
+  { name: "Bearhouse Media", logo: { src: "/about/agencies/bearhouse-media.webp", width: 246, height: 60 } },
+  { name: "282", logo: { src: "/about/agencies/282.webp", width: 57, height: 56 } },
 ];
 
 export const clients: Brand[] = [
-  { name: "Butcombe Brewing Co." },
-  { name: "Jake Isaac" },
-  { name: "Oldham Athletic" },
-  { name: "Lo Bros" },
-  { name: "Flybe" },
-  { name: "Toast Brewing" },
-  { name: "Pinkster Gin" },
-  { name: "EveryYouth" },
-  { name: "Godfathers Rugby" },
-  { name: "Young Lives vs Cancer" },
-  { name: "Theta" },
-  { name: "Birmingham Airport" },
-  { name: "NoFit State Circus" },
-  { name: "Oak Furnitureland" },
-  { name: "Burlesque" },
-  { name: "Most Wanted" },
-  { name: "C4 Energy" },
-  { name: "Urban Outfitters" },
-  { name: "Breakbulk Europe" },
-  { name: "VX3" },
-  { name: "Hyve" },
-  { name: "Motionhouse" },
-  { name: "Neek Supplements" },
+  { name: "Butcombe Brewing Co.", logo: { src: "/about/clients/butcombe-brewing-co.webp", width: 274, height: 140 } },
+  { name: "Jake Isaac", logo: { src: "/about/clients/jake-isaac.webp", width: 280, height: 140 } },
+  { name: "Oldham Athletic", logo: { src: "/about/clients/oldham-athletic.svg", width: 58, height: 140 } },
+  { name: "Lo Bros", logo: { src: "/about/clients/lo-bros.webp", width: 215, height: 140 } },
+  { name: "Flybe", logo: { src: "/about/clients/flybe.webp", width: 280, height: 116 } },
+  { name: "Toast Brewing", logo: { src: "/about/clients/toast-brewing.svg", width: 234, height: 140 } },
+  { name: "Pinkster Gin", logo: { src: "/about/clients/pinkster-gin.webp", width: 280, height: 88 } },
+  { name: "EveryYouth", logo: { src: "/about/clients/everyyouth.webp", width: 280, height: 40 } },
+  { name: "Godfathers Rugby", logo: { src: "/about/clients/godfathers-rugby.webp", width: 151, height: 140 } },
+  { name: "Young Lives vs Cancer", logo: { src: "/about/clients/young-lives-vs-cancer.webp", width: 266, height: 140 } },
+  { name: "Theta", logo: { src: "/about/clients/theta.webp", width: 280, height: 102 } },
+  { name: "Birmingham Airport", logo: { src: "/about/clients/birmingham-airport.svg", width: 280, height: 86 } },
+  { name: "NoFit State Circus", logo: { src: "/about/clients/nofit-state-circus.webp", width: 280, height: 105 } },
+  { name: "Oak Furnitureland", logo: { src: "/about/clients/oak-furnitureland.webp", width: 216, height: 140 } },
+  { name: "Burlesque", logo: { src: "/about/clients/burlesque.webp", width: 280, height: 36 } },
+  { name: "Most Wanted", logo: { src: "/about/clients/most-wanted.webp", width: 119, height: 140 } },
+  { name: "C4 Energy", logo: { src: "/about/clients/c4-energy.webp", width: 263, height: 140 } },
+  { name: "Urban Outfitters", logo: { src: "/about/clients/urban-outfitters.webp", width: 280, height: 31 } },
+  { name: "Breakbulk Europe", logo: { src: "/about/clients/breakbulk-europe.webp", width: 280, height: 119 } },
+  { name: "VX3", logo: { src: "/about/clients/vx3.webp", width: 198, height: 140 } },
+  { name: "Hyve", logo: { src: "/about/clients/hyve.svg", width: 140, height: 140 } },
+  { name: "Motionhouse", logo: { src: "/about/clients/motionhouse.webp", width: 280, height: 60 } },
+  { name: "Neek Supplements", logo: { src: "/about/clients/neek-supplements.webp", width: 245, height: 140 } },
 ];
 
 /** Word for word, as they were sent. */
