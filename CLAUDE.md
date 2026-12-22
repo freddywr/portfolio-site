@@ -22,6 +22,9 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Display titles in caps with tight tracking, -0.02em to -0.085em, line-height 0.8 to 1.0. Labels 10 to 13px.
 - Work tiles follow the SLAPS hierarchy: brand name big, film title small (75% white) above it, both bottom-left over the thumbnail on a bottom-up scrim. Nothing under the tile. Full-width tiles on phones.
 - Home slides too: client name biggest, film title smaller below it, then "Director <name>" as a label.
+- Missing pictures (Fred, 22 Dec): never borrow a still from another project. If a film has no picture yet, show "Image missing".
+- Menu icon (Fred, 22 Dec): three fine lines, 2px / 1px / 2px, the middle one thinnest.
+- Testimonials (Fred, 22 Dec): job title and organisation in small caps labels; the person's name stays in normal case.
 - Copy: only Fred's own words, taken from his current site or his messages. Never invent taglines or CTAs.
 - Spacing snaps to 8 / 16 / 24 / 48 / 96 / 160px.
 - Alignment (Fred, 21 Dec): every left text edge sits on the page margin or a work-grid column line. Items in one row share one top line. Nothing floats on its own.
@@ -51,6 +54,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 ## Commands
 - `npm run dev`: local site
 - `npm run check`: lint + typecheck + design rules + build (must pass before every PR)
+- `npm run test:e2e`: browser tests at 1440px and 390px, including accessibility (run `check` first, it tests the built site)
 
 ## Budgets
 - Homepage first load under 1.5 MB before video starts (the old site was 53 MB). LCP under 2.5s on mobile.
