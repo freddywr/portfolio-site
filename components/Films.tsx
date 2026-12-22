@@ -1,0 +1,58 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import type { Film } from "@/content/films";
+import { Details } from "./Details";
+import { FilmMedia } from "./FilmMedia";
+import { startReel } from "./reel";
+
+/** The home page films: full screens that push up over each other. The movement lives in reel.ts. */
+export function Films({ films }: { films: Film[] }) {
+  const reel = useRef<HTMLElement>(null);
+  useEffect(() => (reel.current ? startReel(reel.current) : undefined), []);
+
+  return (
+    <section className="reel" aria-roledescription="carousel" aria-label="Featured films" ref={reel}>
+      <div className="hud">
+        <div className="hud-in">
+          <Details />
+          <button className="hint" type="button" aria-label="Next">
+            <svg viewBox="0 0 12 8" aria-hidden="true">
+              <path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+            </svg>
+          </button>
+          <p className="count sr" aria-live="polite" />
+          <div className="bar" aria-hidden="true">
+            {films.map((film) => (
+              <i key={film.slug} />
+            ))}
+          </div>
+        </div>
+      </div>
+      {films.map((film, i) => (
+        <div
+          key={film.slug}
+          className={i === 0 ? "film on" : "film"}
+          role="group"
+          aria-roledescription="slide"
+          aria-label={`${i + 1} of ${films.length}`}
+          aria-hidden={i > 0 || undefined}
+        >
+          <FilmMedia film={film} first={i === 0} />
+          <div className="titles">
+            <h2 className="display client" data-ink>
+              {film.client}
+            </h2>
+            <p className="display title" data-ink>
+              {film.title}
+            </p>
+          </div>
+          <i className="scrim-r" aria-hidden="true" />
+          <p className="label director">
+            <span className="k">Director</span> <span className="v">{film.director}</span>
+          </p>
+        </div>
+      ))}
+    </section>
+  );
+}
