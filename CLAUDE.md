@@ -26,7 +26,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - No film pictures or clips go in, not even test ones, until Fred has loaded the right files (Fred, 22 Dec). The repo is public and its history keeps everything.
 - Header and the bottom line on the films (details and arrow): white text with `mix-blend-mode: difference`, as SLAPS does (Fred, 22 Dec).
 - Menu icon (Fred, 22 Dec): three fine lines, 2px / 1px / 2px, the middle one thinnest.
-- Award logos (Fred, 22 Dec): one colour, white on transparent, flipped to black in light mode. No coloured ones.
+- Award and licence logos (Fred, 22 Dec): one colour, white on transparent, flipped to black in light mode. No coloured ones.
 - Testimonials (Fred, 22 Dec): job title and organisation in small caps labels; the person's name stays in normal case. Every line, name and job title sits level, however long the quote is.
 - Copy: only Fred's own words, taken from his current site or his messages. Never invent taglines or CTAs.
 - Spacing snaps to 8 / 16 / 24 / 48 / 96 / 160px.

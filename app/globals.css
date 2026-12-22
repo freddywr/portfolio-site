@@ -295,8 +295,8 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .c-background .lab, .c-background b { color: var(--ink); font-weight: 400; }
 .c-background p + p { margin-top: var(--s3); }
 .signature { display: block; width: 111px; height: auto; margin-top: 20px; }
-/* The signature and the award logos are white on transparent, so light mode just flips them to black. */
-[data-theme="light"] :is(.signature, .award img) { filter: invert(1); }
+/* The signature, award logos and licence logos are white on transparent, so light mode just flips them to black. */
+[data-theme="light"] :is(.signature, .award img, .licence img) { filter: invert(1); }
 .c-photos { flex: 1 1 auto; min-height: 320px; padding: 0; }
 
 .rows { display: grid; gap: 15px; }
