@@ -15,15 +15,16 @@ export const about = {
   ],
 };
 
-export type Row = { years: string; title: string; place: string; tag: string; now?: boolean };
+/** `site` adds "Visit site" to a role. Freelance has none, and Wildflame closed in 2024, so its old address could be anyone's now. */
+export type Row = { years: string; title: string; place: string; tag: string; now?: boolean; site?: string };
 
 export const experience: Row[] = [
-  { years: "2026–Now", title: "Head of Production", place: "STORM+SHELTER", tag: "United Kingdom", now: true },
-  { years: "2025–2026", title: "Production Manager", place: "STORM+SHELTER", tag: "United Kingdom" },
+  { years: "2026–Now", title: "Head of Production", place: "STORM+SHELTER", tag: "United Kingdom", now: true, site: "https://stormandshelter.com" },
+  { years: "2025–2026", title: "Production Manager", place: "STORM+SHELTER", tag: "United Kingdom", site: "https://stormandshelter.com" },
   { years: "2021–Now", title: "Creative Producer / Post Producer", place: "Freelance", tag: "United Kingdom" },
-  { years: "2019–2021", title: "Production Manager", place: "Wordley Creative", tag: "Cardiff, UK" },
-  { years: "2018–2019", title: "Production Coordinator", place: "Wordley Creative", tag: "Cardiff, UK" },
-  { years: "2017–2018", title: "Junior Production Coordinator", place: "PinPoint Media", tag: "Cheltenham, UK" },
+  { years: "2019–2021", title: "Production Manager", place: "Wordley Creative", tag: "Cardiff, UK", site: "https://www.wordleycreative.com" },
+  { years: "2018–2019", title: "Production Coordinator", place: "Wordley Creative", tag: "Cardiff, UK", site: "https://www.wordleycreative.com" },
+  { years: "2017–2018", title: "Junior Production Coordinator", place: "PinPoint Media", tag: "Cheltenham, UK", site: "https://pinpoint-media.global" },
   { years: "2016–2017", title: "Junior Researcher", place: "Wildflame Productions", tag: "Cardiff, UK" },
 ];
 

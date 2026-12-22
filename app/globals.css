@@ -252,8 +252,8 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .player iframe { width: min(100vw - 2 * var(--margin), (100dvh - 116px) * 16 / 9); aspect-ratio: 16 / 9; border: 0; background: #111; }
 
 /* ---- About: Fred's old cards with square corners ---- */
-.about { --card: rgba(255, 255, 255, 0.06); --edge: rgba(255, 255, 255, 0.12); --quiet: rgba(255, 255, 255, 0.55); --btn: rgba(255, 255, 255, 0.12); --btn-on: rgba(255, 255, 255, 0.2); --strong: #fff; padding: var(--s6) var(--margin) 0; scroll-margin-top: calc(72px - var(--s6)); }
-[data-theme="light"] .about { --card: rgba(0, 0, 0, 0.04); --edge: rgba(0, 0, 0, 0.12); --quiet: rgba(0, 0, 0, 0.6); --btn: rgba(0, 0, 0, 0.08); --btn-on: rgba(0, 0, 0, 0.14); --strong: #000; }
+.about { --card: rgba(255, 255, 255, 0.06); --edge: rgba(255, 255, 255, 0.12); --quiet: rgba(255, 255, 255, 0.55); --btn: rgba(255, 255, 255, 0.12); --btn-on: rgba(255, 255, 255, 0.2); padding: var(--s6) var(--margin) 0; scroll-margin-top: calc(72px - var(--s6)); }
+[data-theme="light"] .about { --card: rgba(0, 0, 0, 0.04); --edge: rgba(0, 0, 0, 0.12); --quiet: rgba(0, 0, 0, 0.6); --btn: rgba(0, 0, 0, 0.08); --btn-on: rgba(0, 0, 0, 0.14); }
 
 /* Same columns as the Work wall. Rows are shared, and the last card in each column stretches so they all end together. */
 .cards { display: grid; gap: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: 402px auto auto auto; }
@@ -272,8 +272,6 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .btn { display: flex; align-items: center; justify-content: center; gap: var(--s1); width: 100%; height: 40px; background: var(--btn); font: 400 13px/14px var(--sans); transition: background-color 0.35s var(--ease); }
 .btn:is(:hover, :focus-visible) { background: var(--btn-on); }
 .btn svg { width: 12px; height: 12px; }
-.btn.strong { background: var(--ink); color: var(--bg); }
-.btn.strong:is(:hover, :focus-visible) { background: var(--strong); }
 
 .c-intro { display: flex; flex-direction: column; font-size: 16px; line-height: 24px; }
 .btns { display: grid; gap: var(--s2); margin-top: auto; padding-top: var(--s3); }
@@ -303,13 +301,41 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .row { display: grid; grid-template-columns: 84px 1fr; }
 .row .t { display: block; }
 .row.now .t { color: var(--red); }
-.tag { display: inline-block; vertical-align: 1px; margin-left: 6px; padding: 4px 6px; background: var(--card); font-size: 10px; line-height: 8px; letter-spacing: 0.01em; }
+.row .quiet:has(.tag) { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }
+.tag { display: inline-block; padding: 4px 6px; background: var(--card); font-size: 10px; line-height: 8px; letter-spacing: 0.01em; }
 .c-licences .quiet { display: block; }
 .licence { display: grid; grid-template-columns: 48px 1fr; gap: var(--s2); align-items: center; }
 .licence img, .award img { width: 48px; height: 48px; object-fit: contain; }
 
 .c-experience { display: flex; flex-direction: column; }
-.c-experience .btn { flex: none; margin-top: 15px; }
+/* Roles light up like the awards: a box opens from a thin line and the text flips over. The box reaches the next row,
+   so moving down the list never drops the highlight. */
+.roles { container-type: inline-size; }
+.roles .row { position: relative; isolation: isolate; }
+.roles .row::before { content: ""; position: absolute; z-index: -1; inset: -7px -8px -8px; background: var(--ink); opacity: 0; transform: scaleY(0.08); transition: transform 0.45s var(--ease), opacity 0.3s var(--ease); }
+.roles :is(.t, .quiet, .tag) { transition: color 0.3s var(--ease), background-color 0.3s var(--ease), opacity 0.3s var(--ease), transform 0.45s var(--ease); }
+.visit { position: absolute; right: 0; top: 50%; display: flex; white-space: nowrap; align-items: center; gap: 6px; height: 20px; margin-top: -10px; font-size: 12px; opacity: 0; transform: translateY(10px); transition: opacity 0.3s var(--ease), transform 0.45s var(--ease); }
+.visit svg { width: 11px; height: 10px; }
+@container (max-width: 300px) { .roles .row { grid-template-columns: 80px 1fr; } }
+@container (min-width: 270px) { .roles .quiet:has(.tag) { flex-wrap: nowrap; white-space: nowrap; } } /* always two lines, so the glide lands in the middle */
+/* Touch screens have no hover, so it always shows. On phones there's only room for the arrow; screen readers still get the words. */
+@media (hover: none) {
+  .visit { opacity: 0.6; transform: none; }
+  @container (max-width: 364px) { .visit > span:not(.sr) { position: absolute; right: 0; clip-path: inset(50%); } }
+}
+.roles .row:is(:hover, :focus-visible) { --quiet: rgba(0, 0, 0, 0.62); --card: rgba(0, 0, 0, 0.08); color: var(--bg); }
+[data-theme="light"] .roles .row:is(:hover, :focus-visible) { --quiet: rgba(255, 255, 255, 0.68); --card: rgba(255, 255, 255, 0.14); }
+.roles .row:is(:hover, :focus-visible)::before { opacity: 1; transform: none; }
+.roles .row:focus-visible { outline: 0; }
+.roles .row:focus-visible::before { outline: 1px solid var(--ink); outline-offset: 2px; }
+/* With a site to visit, the row shrinks to one line: the title and location go, and the company glides up
+   between them to meet the years and "Visit site" (each line is 20px, so half a line each way). */
+.roles a:is(:hover, :focus-visible) :is(.t, .tag) { opacity: 0; }
+.roles a:is(:hover, :focus-visible) .t { transform: translateY(-10px); }
+.roles a:is(:hover, :focus-visible) > .quiet { transform: translateY(10px); }
+.roles a:is(:hover, :focus-visible) .t + .quiet { color: var(--bg); transform: translateY(-10px); }
+.roles a:is(:hover, :focus-visible) .visit { opacity: 1; transform: none; }
+
 .agencies { flex: 1 0 auto; display: flex; flex-direction: column; margin-top: var(--s2); padding-top: 14px; border-top: 1px solid var(--edge); text-align: center; font-size: 12px; line-height: 18px; color: var(--quiet); }
 
 /* Awards: hovering opens a box from a thin line, with Fred's role on it. */
