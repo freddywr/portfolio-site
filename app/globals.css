@@ -290,9 +290,8 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .c-background { font-size: 14px; line-height: 21px; color: var(--quiet); }
 .c-background .lab, .c-background b { color: var(--ink); font-weight: 400; }
 .c-background p + p { margin-top: var(--s3); }
-.award img[src*="wordley"] { width: 40px; height: 40px; margin-left: 4px; } /* a solid square looks bigger than the rest */
 .signature { display: block; width: 111px; height: auto; margin-top: 20px; }
-[data-theme="light"] :is(.signature, .award img[src$=".svg"]) { filter: invert(1); }
+[data-theme="light"] :is(.signature, .award img[src$=".svg"], .award img[src*="campaign-c"]) { filter: invert(1); }
 .c-photos { flex: 1 1 auto; min-height: 320px; padding: 0; }
 
 .rows { display: grid; gap: 15px; }
