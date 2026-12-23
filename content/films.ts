@@ -36,7 +36,7 @@ export const homeFilms: Film[] = [
   {
     slug: "amazon",
     client: "Amazon",
-    title: "Delivered With Care",
+    title: "Community First",
     director: "Mac Nixon",
     ratio: 3 / 2,
   },

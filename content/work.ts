@@ -17,7 +17,7 @@ export const work: Project[] = [
   { slug: "autotrader", client: "Autotrader", title: "Maybe It's Time" },
   { slug: "focusrite", client: "Focusrite", title: "Believe in What's Next" },
   { slug: "visit-wales", client: "Visit Wales", title: "A Welcome Distraction" },
-  { slug: "amazon", client: "Amazon", title: "Delivered With Care" },
+  { slug: "amazon", client: "Amazon", title: "Community First" },
   { slug: "urban-outfitters", client: "Urban Outfitters", title: "EveryYouth" },
   { slug: "fender", client: "Fender", title: "The One For London" },
   { slug: "vote-wales", client: "Vote Wales", title: "Voting With Confidence" },
