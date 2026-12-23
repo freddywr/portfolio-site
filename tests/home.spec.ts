@@ -140,7 +140,11 @@ test("reduced motion: nothing plays or moves on by itself", async ({ page }) => 
   expect(await position(page)).toBe(0);
   await page.keyboard.press("ArrowDown");
   await restsOn(page, 1);
-  expect(await page.evaluate(() => [...document.querySelectorAll("video")].every((v) => v.paused && !v.src))).toBe(true);
+  // Work's hover clips already carry their address, so "nothing plays" is checked on what has really arrived: nothing.
+  const videos = await page.evaluate(() => [...document.querySelectorAll("video")].map((v) => ({ paused: v.paused, arrived: v.readyState })));
+  expect(videos.length).toBeGreaterThan(0);
+  expect(videos.every((v) => v.paused && v.arrived === 0)).toBe(true);
+  expect(await page.evaluate(() => [...document.querySelectorAll<HTMLVideoElement>(".film video")].every((v) => !v.src))).toBe(true);
 });
 
 for (const [width, height] of [[320, 568], [390, 844], [844, 390], [720, 450], [1000, 800], [1440, 900]] as const) {
@@ -156,12 +160,19 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [720, 450], [
         nameToSwitch: box(".theme-btn").left - box(".name .role").right,
         titleTop: box(".film.on .client").top - box(".name").bottom,
         titleBottom: innerHeight - box(".film.on .title").bottom,
+        // Measured on the letters, for every film: the longest title must stay clear of the arrow.
+        titleToArrow: Math.min(...[...document.querySelectorAll(".film .title")].map((title) => {
+          const letters = document.createRange();
+          letters.selectNodeContents(title);
+          return box(".hint").left - letters.getBoundingClientRect().right;
+        })),
       };
     });
     expect(fit.sideways).toBeLessThanOrEqual(0);
     expect(fit.nameToSwitch).toBeGreaterThanOrEqual(8);
     expect(fit.titleTop).toBeGreaterThan(0);
     expect(fit.titleBottom).toBeGreaterThan(0);
+    expect(fit.titleToArrow).toBeGreaterThanOrEqual(16);
   });
 }
 
@@ -175,17 +186,23 @@ test("each film keeps its own shape, and all of it scrolls past behind the title
         film.evaluate((el) => {
           const frame = el.querySelector(".frame")!.getBoundingClientRect();
           const titles = el.querySelector(".titles")!.getBoundingClientRect();
-          return { top: frame.top, bottom: frame.bottom, shape: frame.width / frame.height, titles: titles.bottom, film: el.getBoundingClientRect().top };
+          return { y: scrollY, top: frame.top, bottom: frame.bottom, shape: frame.width / frame.height, titles: titles.bottom, film: el.getBoundingClientRect().top };
         });
       const rest = await page.locator(".film-rest").nth(i).evaluate((el) => el.getBoundingClientRect().height);
       const stop = await page.evaluate(
         (n) => [...document.querySelectorAll<HTMLElement>(".film-rest")].slice(0, n).reduce((y, el) => y + el.offsetHeight + document.querySelector<HTMLElement>(".film")!.offsetHeight, 0),
         i,
       );
-      // Read in the frame after the scroll, before the page glides back to the nearest film.
+      // Read in the frame after the scroll, before the page glides back to the nearest film. A glide left over
+      // from the last reading can still move the page, so only a reading taken where we asked for counts.
       const at = async (y: number) => {
-        await page.evaluate((to) => new Promise<void>((ok) => { scrollTo({ top: to, behavior: "instant" }); requestAnimationFrame(() => requestAnimationFrame(() => ok())); }), y);
-        return read();
+        let seen = { ...(await read()), y: -1 };
+        await expect(async () => {
+          await page.evaluate((to) => new Promise<void>((ok) => { scrollTo({ top: to, behavior: "instant" }); requestAnimationFrame(() => requestAnimationFrame(() => ok())); }), y);
+          seen = await read();
+          expect(Math.abs(seen.y - y)).toBeLessThanOrEqual(1);
+        }).toPass({ timeout: 5000 });
+        return seen;
       };
       const first = await at(stop);
       expect(Math.abs(first.top)).toBeLessThanOrEqual(1);

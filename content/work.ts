@@ -1,5 +1,5 @@
 // The Work wall, in the order it shows. Files live in public/work/.
-// Leave a file out if we don't have it: the tile then says "Image missing". Fred supplies every file: none are in yet (22 Dec 2026).
+// Leave a file out if we don't have it: the tile then says "Image missing". Fred supplies every file: three are in (23 Dec 2026).
 
 export type Project = {
   slug: string;
@@ -14,10 +14,10 @@ export type Project = {
 };
 
 export const work: Project[] = [
-  { slug: "autotrader", client: "Autotrader", title: "Maybe It's Time" },
-  { slug: "focusrite", client: "Focusrite", title: "Believe in What's Next" },
+  { slug: "autotrader", client: "Autotrader", title: "Maybe It's Time", still: "/work/autotrader.webp", clip: "/work/autotrader.mp4" },
+  { slug: "focusrite", client: "Focusrite", title: "Believe in What's Next", still: "/work/focusrite.webp", clip: "/work/focusrite.mp4" },
+  { slug: "amazon", client: "Amazon", title: "Community First", still: "/work/amazon.webp", clip: "/work/amazon.mp4" },
   { slug: "visit-wales", client: "Visit Wales", title: "A Welcome Distraction" },
-  { slug: "amazon", client: "Amazon", title: "Community First" },
   { slug: "urban-outfitters", client: "Urban Outfitters", title: "EveryYouth" },
   { slug: "fender", client: "Fender", title: "The One For London" },
   { slug: "vote-wales", client: "Vote Wales", title: "Voting With Confidence" },

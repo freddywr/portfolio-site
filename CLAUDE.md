@@ -23,7 +23,8 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Work tiles follow the SLAPS hierarchy: brand name big, film title small (75% white) above it, both bottom-left over the thumbnail on a bottom-up scrim. Nothing under the tile. Full-width tiles on phones.
 - Home slides too: client name biggest, film title smaller below it, then "Director <name>" as a label.
 - Missing pictures (Fred, 22 Dec): never borrow a still from another project. If a film has no picture yet, show "Image missing".
-- No film pictures or clips go in, not even test ones, until Fred has loaded the right files (Fred, 22 Dec). The repo is public and its history keeps everything.
+- Film pictures and clips go in only once Fred has loaded the right files (Fred, 22 Dec). In so far: Autotrader, Focusrite and Amazon (23 Dec). The repo is public and its history keeps everything.
+- Stills Fred grabs on his Mac come out lighter than the film (macOS lifts video). Correct them back to the film's own values, or the picture jumps when the clip fades in.
 - Header and the bottom line on the films (details and arrow): white text with `mix-blend-mode: difference`, as SLAPS does (Fred, 22 Dec).
 - Menu icon (Fred, 22 Dec): three fine lines, 2px / 1px / 2px, the middle one thinnest.
 - Award and licence logos (Fred, 22 Dec): one colour, white on transparent, flipped to black in light mode. No coloured ones. Logos stacked in a column share a centre line; the widest one sits on the left edge.
@@ -49,9 +50,9 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Loader: on hold (Fred, 21 Dec). If it comes back: skippable, under 3s, once per visit.
 - Home (Fred, 22 Dec): 3 featured films in this order: Autotrader, Focusrite, Amazon. Full-screen MP4 loops (muted, only the film on screen plays) with the dark shading always on top, client / title / director, no visible numbering. Films are sticky screens: the next one pushes up over the last. After 6s the page glides to the next film; it stops at the last, then scroll carries on to Work. Any scroll on a film moves exactly one film (no landing halfway). Each film keeps its own shape (3:2, 4:3) at full width instead of being cropped to the screen: it starts at its top, and the rest of the picture scrolls through behind the fixed titles before the next film arrives. Phones and upright tablets fill the screen (Fred, 23 Dec). The Work wall stays 16:9. Phones get their own portrait stills (01 to 03) and a darker overlay.
 - Home progress bar (Fred, 22 Dec): short and vertical on the left margin, 160px, centred between the bottom of Fred's name and the top of the title. The director name on the right edge shares its centre line.
-- Home details: one line of small caps, bottom right (Fred, 22 Dec), flush with the right margin and on the film title's baseline: "UK · 23:54 · 4°C" then the red dot and "Making Cool Sh*t at Storm + Shelter" (no GMT, no labels); two lines on tablet, none on phones. Down arrow. Name and title are not scrambled (Fred, 21 Dec). The director name slides in from the right edge (Fred, 22 Dec).
+- Home details: one line of small caps, bottom right (Fred, 22 Dec), flush with the right margin and on the film title's baseline: "UK · 23:54 · 4°C" then the red dot and "Making Cool Sh*t at Storm + Shelter" (no GMT, no labels); two lines on tablet, none on phones. Down arrow, in the middle; on phones it sits on the right margin, clear of the titles. Name and title are not scrambled (Fred, 21 Dec). The director name slides in from the right edge (Fred, 22 Dec).
 - Menu: big WORK / ABOUT / CONTACT overlay. Playground is hidden for now (Fred, 22 Dec).
-- Work: a wall of hover clips. Click opens Vimeo.
+- Work: a wall of hover clips. Click opens Vimeo. The three home films come first, in the home page's order (23 Dec).
 - About: a copy of the old site's About cards (square corners), minus the 2011 IT certificates and the Tools card (Fred, 21 Dec), and the "Let's Work Together" button under the roles (Fred, 22 Dec), plus clients and testimonials. Roles light up under the mouse like the awards. Where the company has a site, the title and location go and the row reads only years, company, "Visit site" (Fred, 22 Dec).
 
 ## Commands

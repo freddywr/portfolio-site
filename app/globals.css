@@ -205,6 +205,8 @@ ul { list-style: none; }
   .details { display: none; }
   .frame { aspect-ratio: auto; height: 100%; }
   .film-rest { display: none; }
+  .hint { left: auto; right: calc(var(--margin) - 6px); margin-left: 0; } /* in the middle it ran into Focusrite's title; the arrow itself sits on the margin */
+  .hint::after { transform: translate(calc(-50% - 6px), -50%); } /* its 44px touch area stays on the page */
   .film img, .film video { filter: brightness(0.78); }
   .film::before { height: 30%; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0)); }
   .film::after { height: 72%; background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.5) 45%, rgba(0, 0, 0, 0)); }
