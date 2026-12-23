@@ -7,7 +7,7 @@ export type Film = {
   client: string;
   title: string;
   director: string;
-  /** 16:9 picture. It must match the first frame of `loop`. */
+  /** 16:9 picture. Any frame will do: `loop` fades in over it (Fred, 23 Dec 2026). */
   still?: string;
   /** Silent 1080p MP4 loop, 6 to 7 seconds. */
   loop?: string;

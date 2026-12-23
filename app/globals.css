@@ -121,9 +121,11 @@ ul { list-style: none; }
 /* The films stay dark in light mode, because their titles sit on footage. */
 .reel { position: relative; --name-bottom: 41px; --title-inset: 9px; --ink: #f2f1ee; --dim: #8c8b87; --red: #da4a50; color: var(--ink); }
 .film { position: sticky; top: 0; height: 100svh; min-height: 300px; overflow: hidden; background: #000; will-change: transform; }
-.film img, .film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: opacity; }
-.film video { visibility: hidden; }
-.film video.live { visibility: visible; }
+.media { position: absolute; inset: 0; will-change: opacity; }
+.film img, .film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* The clip fades in over the still as SLAPS does it: 0.4s, slow then quick (Fred, 23 Dec). */
+.film video, .tile video { opacity: 0; transition: opacity 0.4s ease-in; }
+.film video.playing, .tile video.playing { opacity: 1; }
 .miss { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #111; color: rgba(242, 241, 238, 0.75); }
 
 /* Readability shading, always on top of the picture: black to transparent only. */
@@ -180,7 +182,7 @@ ul { list-style: none; }
    Light: the titles are white, so the fade starts beneath them. The film runs on past the screen by one section gap,
    and the overlap is taken back, so nothing on the page moves when the theme changes. */
 :root:not([data-theme="light"]) .film:last-child { background: none; }
-:root:not([data-theme="light"]) .film:last-child :is(img, video, .miss, .scrim-r) { mask-image: linear-gradient(to top, transparent 0, rgba(0, 0, 0, 0.05) 8%, rgba(0, 0, 0, 0.2) 17%, rgba(0, 0, 0, 0.5) 28%, rgba(0, 0, 0, 0.8) 39%, rgba(0, 0, 0, 0.95) 48%, #000 56%); }
+:root:not([data-theme="light"]) .film:last-child :is(.media, .scrim-r) { mask-image: linear-gradient(to top, transparent 0, rgba(0, 0, 0, 0.05) 8%, rgba(0, 0, 0, 0.2) 17%, rgba(0, 0, 0, 0.5) 28%, rgba(0, 0, 0, 0.8) 39%, rgba(0, 0, 0, 0.95) 48%, #000 56%); }
 :root:not([data-theme="light"]) .film:last-child::after { background: linear-gradient(to top, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.45) 22%, rgba(0, 0, 0, 0.25) 55%, rgba(0, 0, 0, 0)); }
 [data-theme="light"] .reel { --run: var(--s6); margin-bottom: calc(-1 * var(--run)); }
 [data-theme="light"] .hud { bottom: var(--run); }
@@ -223,8 +225,6 @@ ul { list-style: none; }
 button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .tile img, .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .tile img { transition: transform 0.5s var(--ease); }
-.tile video { opacity: 0; transition: opacity 0.3s var(--ease); }
-.tile video.live { opacity: 1; }
 .tile::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.35s var(--ease); background: linear-gradient(to top, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.2) 45%, rgba(0, 0, 0, 0) 70%); }
 .tile .names { position: absolute; z-index: 1; left: var(--s2); right: var(--s2); bottom: var(--s2); opacity: 0; transform: translateY(6px); transition: opacity 0.35s var(--ease), transform 0.35s var(--ease); }
 .tile .names .display { display: block; }

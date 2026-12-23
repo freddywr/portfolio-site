@@ -62,8 +62,8 @@ export function startReel(reel: HTMLElement): () => void {
       if (!video) return;
       if (i !== current || hidden) return video.pause();
       load(video);
-      // "live" fades the loop in only once it is really playing, so the still covers a slow connection.
-      if (video.paused) video.play().then(() => video.classList.add("live"), () => {});
+      // "playing" fades the loop in only once it is really playing, so the still covers a slow connection.
+      if (video.paused) video.play().then(() => video.classList.add("playing"), () => {});
     });
     if (document.readyState === "complete") load(videos[current + 1]);
   };
@@ -130,9 +130,9 @@ export function startReel(reel: HTMLElement): () => void {
       film.style.setProperty("--in", (arrived ** 3).toFixed(3));
       film.style.transform = leaving ? `translateY(${-30 * leaving}%)` : "";
       film.style.visibility = leaving >= 1 ? "hidden" : "";
-      film.querySelectorAll<HTMLElement>("img,video").forEach((media) => {
-        media.style.opacity = leaving ? String(1 - 0.65 * leaving) : "";
-      });
+      // Dimmed as one picture: dimming the still and the loop separately would let the still show through.
+      const media = film.querySelector<HTMLElement>(".media");
+      if (media) media.style.opacity = leaving ? String(1 - 0.65 * leaving) : "";
     });
     show(Math.min(lastIndex, Math.round(pos)));
     if (pos >= films.length !== pastFilms) {

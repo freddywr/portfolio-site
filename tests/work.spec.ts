@@ -96,3 +96,21 @@ for (const [width, columns] of [[320, 1], [390, 1], [1000, 2], [1440, 3]] as con
     expect(wall.cutOff).toEqual([]);
   });
 }
+
+test("a clip fades in over its still the way SLAPS does it, on the films and the tiles", async ({ page }) => {
+  await page.goto("/");
+  // Stand-ins for the clips, so this holds before any film files are in.
+  for (const place of [".film .media", ".tile"]) {
+    const fade = await page.locator(place).first().evaluate((el) => {
+      const clip = el.appendChild(document.createElement("video"));
+      const before = getComputedStyle(clip).opacity;
+      clip.classList.add("playing");
+      const [started, ...others] = clip.getAnimations(); // the fade, and nothing else
+      const timing = started?.effect?.getTiming();
+      const result = { before, others: others.length, duration: timing?.duration, easing: timing?.easing };
+      started?.finish();
+      return { ...result, after: getComputedStyle(clip).opacity };
+    });
+    expect(fade).toEqual({ before: "0", others: 0, duration: 400, easing: "ease-in", after: "1" });
+  }
+});
