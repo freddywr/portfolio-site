@@ -121,7 +121,11 @@ ul { list-style: none; }
 /* The films stay dark in light mode, because their titles sit on footage. */
 .reel { position: relative; --name-bottom: 41px; --title-inset: 9px; --ink: #f2f1ee; --dim: #8c8b87; --red: #da4a50; color: var(--ink); }
 .film { position: sticky; top: 0; height: 100svh; min-height: 300px; overflow: hidden; background: #000; will-change: transform; }
-.media { position: absolute; inset: 0; will-change: opacity; }
+.media { position: absolute; inset: 0; overflow: hidden; will-change: opacity; }
+/* Each film keeps its own shape at full width, so its picture is usually taller than the screen (Fred, 23 Dec). The titles
+   and shading stay put while reel.ts scrolls the picture through behind them, over the length of .film-rest. */
+.frame { position: absolute; inset: 0 0 auto; aspect-ratio: var(--ratio); min-height: 100%; will-change: transform; }
+.film-rest { height: max(0px, calc(100vw / var(--ratio) - max(100svh, 300px))); }
 .film img, .film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* The clip fades in over the still as SLAPS does it: 0.4s, slow then quick (Fred, 23 Dec). */
 .film video, .tile video { opacity: 0; transition: opacity 0.4s ease-in; }
@@ -181,14 +185,14 @@ ul { list-style: none; }
    Dark: it thins out into black inside the screen.
    Light: the titles are white, so the fade starts beneath them. The film runs on past the screen by one section gap,
    and the overlap is taken back, so nothing on the page moves when the theme changes. */
-:root:not([data-theme="light"]) .film:last-child { background: none; }
-:root:not([data-theme="light"]) .film:last-child :is(.media, .scrim-r) { mask-image: linear-gradient(to top, transparent 0, rgba(0, 0, 0, 0.05) 8%, rgba(0, 0, 0, 0.2) 17%, rgba(0, 0, 0, 0.5) 28%, rgba(0, 0, 0, 0.8) 39%, rgba(0, 0, 0, 0.95) 48%, #000 56%); }
-:root:not([data-theme="light"]) .film:last-child::after { background: linear-gradient(to top, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.45) 22%, rgba(0, 0, 0, 0.25) 55%, rgba(0, 0, 0, 0)); }
+:root:not([data-theme="light"]) .film.last { background: none; }
+:root:not([data-theme="light"]) .film.last :is(.media, .scrim-r) { mask-image: linear-gradient(to top, transparent 0, rgba(0, 0, 0, 0.05) 8%, rgba(0, 0, 0, 0.2) 17%, rgba(0, 0, 0, 0.5) 28%, rgba(0, 0, 0, 0.8) 39%, rgba(0, 0, 0, 0.95) 48%, #000 56%); }
+:root:not([data-theme="light"]) .film.last::after { background: linear-gradient(to top, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.45) 22%, rgba(0, 0, 0, 0.25) 55%, rgba(0, 0, 0, 0)); }
 [data-theme="light"] .reel { --run: var(--s6); margin-bottom: calc(-1 * var(--run)); }
 [data-theme="light"] .hud { bottom: var(--run); }
-[data-theme="light"] .film:last-child { --fade: calc(var(--run) + var(--margin) + 16px); height: calc(max(100svh, 300px) + var(--run)); mask-image: linear-gradient(to top, transparent 0, rgba(0, 0, 0, 0.08) calc(var(--fade) * 0.15), rgba(0, 0, 0, 0.5) calc(var(--fade) * 0.5), rgba(0, 0, 0, 0.92) calc(var(--fade) * 0.85), #000 var(--fade)); }
-[data-theme="light"] .film:last-child .titles { bottom: calc(var(--margin) + var(--s3) + var(--run)); }
-[data-theme="light"] .film:last-child .director { top: calc(var(--mid) - var(--run) / 2); }
+[data-theme="light"] .film.last { --fade: calc(var(--run) + var(--margin) + 16px); height: calc(max(100svh, 300px) + var(--run)); mask-image: linear-gradient(to top, transparent 0, rgba(0, 0, 0, 0.08) calc(var(--fade) * 0.15), rgba(0, 0, 0, 0.5) calc(var(--fade) * 0.5), rgba(0, 0, 0, 0.92) calc(var(--fade) * 0.85), #000 var(--fade)); }
+[data-theme="light"] .film.last .titles { bottom: calc(var(--margin) + var(--s3) + var(--run)); }
+[data-theme="light"] .film.last .director { top: calc(var(--mid) - var(--run) / 2); }
 
 /* Tablet: the details take two short lines, so they clear the arrow and the titles. */
 @media (max-width: 1000px) {
@@ -199,6 +203,8 @@ ul { list-style: none; }
 @media (max-width: 600px) {
   .reel { --name-bottom: 37px; --title-inset: 4px; }
   .details { display: none; }
+  .frame { aspect-ratio: auto; height: 100%; }
+  .film-rest { display: none; }
   .film img, .film video { filter: brightness(0.78); }
   .film::before { height: 30%; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0)); }
   .film::after { height: 72%; background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.5) 45%, rgba(0, 0, 0, 0)); }
@@ -213,7 +219,7 @@ ul { list-style: none; }
 @media (max-height: 479px) and (min-width: 601px) {
   .details { display: none; }
   .director, .film.on .director { writing-mode: horizontal-tb; top: auto; right: var(--margin); bottom: calc(var(--margin) + var(--s3) + 3px); transform: none; line-height: 1; }
-  [data-theme="light"] .film:last-child .director { top: auto; bottom: calc(var(--margin) + var(--s3) + 3px + var(--run)); }
+  [data-theme="light"] .film.last .director { top: auto; bottom: calc(var(--margin) + var(--s3) + 3px + var(--run)); }
 }
 
 /* ---- Work wall ---- */

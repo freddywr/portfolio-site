@@ -2,6 +2,7 @@
  * Movement for the home page films.
  *
  * - Films are sticky screens, so the next one pushes up over the last.
+ * - A film taller than the screen starts at its top. The rest of its picture scrolls through before the next film arrives.
  * - Any scroll, swipe or arrow key on a film moves exactly one film. You never land halfway.
  * - After 6 seconds the page glides on by itself. It stops at the last film, and from there scrolling is normal.
  * - Only the film on screen plays. The next loop downloads quietly behind it.
@@ -26,6 +27,8 @@ export function startReel(reel: HTMLElement): () => void {
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ?? false;
   const phone = matchMedia("(max-width:600px)").matches;
   const videos = films.map((film) => film.querySelector("video"));
+  const frames = films.map((film) => film.querySelector<HTMLElement>(".frame"));
+  const rests = [...reel.querySelectorAll<HTMLElement>(".film-rest")];
 
   let current = -1;
   let holdTimer = 0;
@@ -37,8 +40,22 @@ export function startReel(reel: HTMLElement): () => void {
 
   const screen = () => firstFilm.offsetHeight;
   const start = () => reel.getBoundingClientRect().top + scrollY;
-  const position = () => (scrollY - start()) / screen();
-  const lastStop = () => start() + lastIndex * screen();
+  /** How far past the screen film i's picture runs. */
+  const extra = (i: number) => rests[i]?.offsetHeight ?? 0;
+  /** Where film i rests, measured from the top of the reel. */
+  const stop = (i: number) => {
+    let top = 0;
+    for (let film = 0; film < i; film++) top += screen() + extra(film);
+    return top;
+  };
+  /** Which film the page is on: 0, 1, 2. A fraction means it is between two. */
+  const position = () => {
+    const y = scrollY - start();
+    let i = 0;
+    while (i < lastIndex && y >= stop(i + 1)) i++;
+    return i + (y - stop(i)) / (screen() + extra(i));
+  };
+  const lastStop = () => start() + stop(lastIndex);
   const menuOpen = () => document.querySelector("dialog[open]") !== null;
 
   // The bar and the director share a centre line, which depends on how tall the titles are.
@@ -102,7 +119,7 @@ export function startReel(reel: HTMLElement): () => void {
   // ---- moving ------------------------------------------------------------------------------------
   function glideTo(index: number, ms = 750) {
     const from = scrollY;
-    const to = start() + Math.max(0, Math.min(lastIndex, index)) * screen();
+    const to = start() + stop(Math.max(0, Math.min(lastIndex, index)));
     cancelAnimationFrame(glideFrame);
     if (reduced || Math.abs(to - from) < 1) {
       gliding = false;
@@ -123,9 +140,17 @@ export function startReel(reel: HTMLElement): () => void {
   const paint = () => {
     paintFrame = 0;
     const pos = Math.max(0, position());
+    const y = scrollY - start();
+    const between = (from: number, length: number) => (length > 0 ? Math.min(1, Math.max(0, (y - from) / length)) : 0);
+    // First the rest of the picture scrolls through, then the next film covers it.
+    const covered = films.map((_, i) => between(stop(i) + extra(i), screen()));
+    const shifts = films.map((film, i) => between(stop(i), extra(i)) * ((frames[i]?.offsetHeight ?? 0) - film.offsetHeight));
     films.forEach((film, i) => {
-      const leaving = i < lastIndex ? Math.min(1, Math.max(0, pos - i)) : 0;
-      const arrived = i ? Math.min(1, Math.max(0, pos - i + 1)) : 1;
+      const leaving = i < lastIndex ? (covered[i] ?? 0) : 0;
+      const arrived = i ? (covered[i - 1] ?? 0) : 1;
+      const shift = shifts[i] ?? 0;
+      const frame = frames[i];
+      if (frame) frame.style.transform = shift ? `translateY(${-shift}px)` : "";
       // The top shading only builds as a film arrives, so no dark band rides up with it.
       film.style.setProperty("--in", (arrived ** 3).toFixed(3));
       film.style.transform = leaving ? `translateY(${-30 * leaving}%)` : "";
@@ -222,6 +247,10 @@ export function startReel(reel: HTMLElement): () => void {
   };
   const onHint = () => {
     if (current < lastIndex) return glideTo(current + 1);
+    // The page may still be settling on the last film: drop that, or it would pull against the arrow.
+    clearTimeout(settleTimer);
+    cancelAnimationFrame(glideFrame);
+    gliding = false;
     reel.nextElementSibling?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
   };
 

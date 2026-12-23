@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef, type CSSProperties } from "react";
 import type { Film } from "@/content/films";
 import { Details } from "./Details";
 import { FilmMedia } from "./FilmMedia";
@@ -32,28 +32,32 @@ export function Films({ films }: { films: Film[] }) {
         </div>
       </div>
       {films.map((film, i) => (
-        <div
-          key={film.slug}
-          className={i === 0 ? "film on" : "film"}
-          role="group"
-          aria-roledescription="slide"
-          aria-label={`${i + 1} of ${films.length}`}
-          aria-hidden={i > 0 || undefined}
-        >
-          <FilmMedia film={film} first={i === 0} />
-          <div className="titles">
-            <h2 className="display client" data-ink>
-              {film.client}
-            </h2>
-            <p className="display title" data-ink>
-              {film.title}
+        <Fragment key={film.slug}>
+          <div
+            className={["film", i === 0 && "on", i === films.length - 1 && "last"].filter(Boolean).join(" ")}
+            style={{ "--ratio": film.ratio } as CSSProperties}
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`${i + 1} of ${films.length}`}
+            aria-hidden={i > 0 || undefined}
+          >
+            <FilmMedia film={film} first={i === 0} />
+            <div className="titles">
+              <h2 className="display client" data-ink>
+                {film.client}
+              </h2>
+              <p className="display title" data-ink>
+                {film.title}
+              </p>
+            </div>
+            <i className="scrim-r" aria-hidden="true" />
+            <p className="label director">
+              <span className="k">Director</span> <span className="v">{film.director}</span>
             </p>
           </div>
-          <i className="scrim-r" aria-hidden="true" />
-          <p className="label director">
-            <span className="k">Director</span> <span className="v">{film.director}</span>
-          </p>
-        </div>
+          {/* The part of the picture that doesn't fit on the screen gets its own stretch of scroll. */}
+          <div className="film-rest" style={{ "--ratio": film.ratio } as CSSProperties} />
+        </Fragment>
       ))}
     </section>
   );

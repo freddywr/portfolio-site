@@ -4,7 +4,15 @@ import { homeFilms } from "../content/films";
 import { site } from "../content/site";
 
 /** Which film fills the screen: 0, 1, 2. A fraction means the page is caught between two. */
-const position = (page: Page) => page.evaluate(() => scrollY / document.querySelector<HTMLElement>(".film")!.offsetHeight);
+const position = (page: Page) =>
+  page.evaluate(() => {
+    const screen = document.querySelector<HTMLElement>(".film")!.offsetHeight;
+    const lengths = [...document.querySelectorAll<HTMLElement>(".film-rest")].map((rest) => screen + rest.offsetHeight);
+    let y = scrollY;
+    let film = 0;
+    while (film < lengths.length - 1 && y >= lengths[film]!) y -= lengths[film++]!;
+    return film + y / lengths[film]!;
+  });
 const restsOn = (page: Page, film: number) => expect.poll(() => position(page), { timeout: 3000 }).toBeCloseTo(film, 2);
 
 /** Opens the page and waits until the films respond: the script has started once the bar shows the first film. */
@@ -156,3 +164,40 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [720, 450], [
     expect(fit.titleBottom).toBeGreaterThan(0);
   });
 }
+
+test("each film keeps its own shape, and all of it scrolls past behind the titles", async ({ page }) => {
+  for (const [width, height] of [[1440, 800], [1920, 950], [820, 1180], [390, 800]] as const) {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    for (const [i, { ratio }] of homeFilms.entries()) {
+      const film = page.locator(".film").nth(i);
+      const read = () =>
+        film.evaluate((el) => {
+          const frame = el.querySelector(".frame")!.getBoundingClientRect();
+          const titles = el.querySelector(".titles")!.getBoundingClientRect();
+          return { top: frame.top, bottom: frame.bottom, shape: frame.width / frame.height, titles: titles.bottom, film: el.getBoundingClientRect().top };
+        });
+      const rest = await page.locator(".film-rest").nth(i).evaluate((el) => el.getBoundingClientRect().height);
+      const stop = await page.evaluate(
+        (n) => [...document.querySelectorAll<HTMLElement>(".film-rest")].slice(0, n).reduce((y, el) => y + el.offsetHeight + document.querySelector<HTMLElement>(".film")!.offsetHeight, 0),
+        i,
+      );
+      // Read in the frame after the scroll, before the page glides back to the nearest film.
+      const at = async (y: number) => {
+        await page.evaluate((to) => new Promise<void>((ok) => { scrollTo({ top: to, behavior: "instant" }); requestAnimationFrame(() => requestAnimationFrame(() => ok())); }), y);
+        return read();
+      };
+      const first = await at(stop);
+      expect(Math.abs(first.top)).toBeLessThanOrEqual(1);
+      if (width > 600 && width / ratio > height) {
+        expect(Math.abs(first.shape - ratio)).toBeLessThan(0.01);
+        const end = await at(stop + rest);
+        expect(Math.abs(end.bottom - height)).toBeLessThanOrEqual(2); // the bottom edge of the picture has arrived
+        expect(Math.abs(end.film)).toBeLessThanOrEqual(1); // and the film, with its titles, has not moved
+      } else {
+        expect(rest).toBe(0); // a tall screen is filled instead
+        expect(first.bottom).toBeGreaterThanOrEqual(height - 1);
+      }
+    }
+  }
+});
