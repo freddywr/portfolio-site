@@ -54,6 +54,20 @@ test("a long flick of the wheel moves exactly one film", async ({ page, isMobile
   expect(await position(page)).toBeCloseTo(1, 2);
 });
 
+test("a flick that arrives late, on a slow computer, still moves one film, and the next flick moves again", async ({ page, isMobile }) => {
+  test.skip(isMobile, "phones have no wheel");
+  await open(page);
+  await page.mouse.move(400, 400);
+  for (const size of [120, 100, 80, 60, 45, 30, 20, 12]) {
+    await page.mouse.wheel(0, size);
+    await page.waitForTimeout(220); // the tail outlasts the glide, with gaps in it
+  }
+  await restsOn(page, 1);
+  await page.waitForTimeout(700);
+  await page.mouse.wheel(0, 60);
+  await restsOn(page, 2);
+});
+
 test("films move on by themselves and stop at the last", async ({ page }) => {
   test.setTimeout(40_000);
   await page.clock.install();

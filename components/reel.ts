@@ -184,9 +184,11 @@ export function startReel(reel: HTMLElement): () => void {
   let lastSize = 0;
   const onWheel = (event: WheelEvent) => {
     if (event.ctrlKey || !event.deltaY) return;
-    const now = performance.now();
+    const now = event.timeStamp; // when the wheel moved, not when a busy page got round to it
     const size = Math.abs(event.deltaY);
-    const fresh = now - lastWheel > 180 || size > lastSize * 1.6 + 4;
+    const gap = now - lastWheel;
+    // A slow computer can leave gaps in the tail too. What gives a tail away is that it keeps shrinking.
+    const fresh = gap > 600 || (gap > 180 && size >= lastSize) || size > lastSize * 1.6 + 4;
     lastWheel = now;
     lastSize = size;
     if (fresh) turned = false;
