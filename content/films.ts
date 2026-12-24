@@ -16,6 +16,8 @@ export type Film = {
   /** Portrait versions for phones. Without them, phones crop the wide ones. */
   phoneStill?: string;
   phoneLoop?: string;
+  /** Only when phones show a different film, by someone else. */
+  phoneDirector?: string;
 };
 
 export const homeFilms: Film[] = [
@@ -51,5 +53,6 @@ export const homeFilms: Film[] = [
     loop: "/films/amazon.mp4",
     phoneStill: "/films/amazon-phone.webp",
     phoneLoop: "/films/amazon-phone.mp4",
+    phoneDirector: "Josh Bennett", // phones show the Atlanta school film from the same campaign (Fred, 24 Dec 2026)
   },
 ];

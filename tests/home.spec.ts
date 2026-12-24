@@ -176,6 +176,17 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [720, 450], [
   });
 }
 
+test("each film credits the director of the version on screen", async ({ page }) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page);
+    for (const [i, film] of homeFilms.entries()) {
+      const name = (width <= 600 && film.phoneDirector) || film.director;
+      expect((await page.locator(".director").nth(i).innerText()).toLowerCase()).toBe(`director ${name}`.toLowerCase());
+    }
+  }
+});
+
 test("each film keeps its own shape, and all of it scrolls past behind the titles", async ({ page }) => {
   for (const [width, height] of [[1440, 800], [1920, 950], [820, 1180], [390, 800]] as const) {
     await page.setViewportSize({ width, height });

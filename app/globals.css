@@ -150,6 +150,7 @@ ul { list-style: none; }
 .film.on .director { opacity: 1; transform: translateY(-50%) rotate(180deg); transition: opacity 0.5s var(--ease) 0.3s, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.3s; }
 .director .k { color: rgba(255, 255, 255, 0.6); }
 .director .v { color: var(--red); }
+.director .phone-only { display: none; }
 
 /* The bar, details and arrow stay put while the films move underneath. The details and arrow are inverted against the picture,
    like the header and like SLAPS: white, blend mode "difference" (Fred, 22 Dec). The blend sits on .hud-in, because .hud must
@@ -210,7 +211,12 @@ ul { list-style: none; }
   .film img, .film video { filter: brightness(0.78); }
   .film::before { height: 30%; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0)); }
   .film::after { height: 72%; background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.5) 45%, rgba(0, 0, 0, 0)); }
-  .scrim-r { background: linear-gradient(to left, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.88) 42%, transparent); }
+  /* Shade only behind the director's name, melting away above and below it, instead of a dark strip down the whole film (Fred, 24 Dec).
+     Behind the letters it can't be lighter than 0.9: over bright footage the red would drop below AA. The name is turned upside down, so left here is right on screen. */
+  .scrim-r { display: none; }
+  .director .phone-only { display: inline; }
+  .director .wide-only { display: none; }
+  .director::before { content: ""; position: absolute; z-index: -1; inset: -96px -48px -96px -16px; background: linear-gradient(to right, rgba(0, 0, 0, 0.9) 46%, rgba(0, 0, 0, 0.6) 62%, rgba(0, 0, 0, 0.2) 82%, transparent); mask-image: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.3) 40px, #000 88px, #000 calc(100% - 88px), rgba(0, 0, 0, 0.3) calc(100% - 40px), transparent); }
 }
 /* Short screens (a phone on its side, a zoomed-in laptop): titles shrink so they stay on screen. */
 @media (max-height: 560px) {

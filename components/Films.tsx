@@ -52,7 +52,8 @@ export function Films({ films }: { films: Film[] }) {
             </div>
             <i className="scrim-r" aria-hidden="true" />
             <p className="label director">
-              <span className="k">Director</span> <span className="v">{film.director}</span>
+              <span className="k">Director</span> <span className={film.phoneDirector ? "v wide-only" : "v"}>{film.director}</span>
+              {film.phoneDirector && <span className="v phone-only">{film.phoneDirector}</span>}
             </p>
           </div>
           {/* The part of the picture that doesn't fit on the screen gets its own stretch of scroll. */}
