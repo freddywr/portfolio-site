@@ -6,7 +6,7 @@ import { alignInk } from "@/components/InkAlign";
 import { PlayerIcon } from "@/components/PlayerIcons";
 import { useVimeo } from "@/components/useVimeo";
 import { vimeoPlayer } from "@/content/vimeo";
-import type { Project } from "@/content/work";
+import { filmName, type Project } from "@/content/work";
 
 type Props = { project: Project; link: string; tileSizes: string; open: boolean; onClose: () => void };
 
@@ -44,7 +44,7 @@ export function FilmPlayer({ project, link, tileSizes, open, onClose }: Props) {
   return (
     <div className={`stage${full ? " full" : ""}${hidden ? " idle" : ""}`} ref={stage} tabIndex={-1} onKeyDown={onKeyDown} onPointerMove={wake}>
       <p className="film-name display">
-        <span data-ink>{client}</span> <span className="film-name-title" data-ink>{title}</span>
+        <span data-ink>{client}</span> {title && <span className="film-name-title" data-ink>{title}</span>}
       </p>
       <button className="menu-close" type="button" aria-label="Close film" onClick={onClose}>
         <i aria-hidden="true" />
@@ -55,7 +55,7 @@ export function FilmPlayer({ project, link, tileSizes, open, onClose }: Props) {
         <iframe
           ref={frame}
           src={vimeoPlayer(link)}
-          title={`${title}, ${client}`}
+          title={filmName(project)}
           tabIndex={-1}
           allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
         />

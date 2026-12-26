@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { preconnect } from "react-dom";
 import { FilmPlayer } from "@/components/FilmPlayer";
-import type { Project } from "@/content/work";
+import { filmName, type Project } from "@/content/work";
 import { ClipSources } from "./Clip";
 
 const TILE_SIZES = "(max-width:600px) 100vw, (max-width:1000px) 50vw, 33vw";
@@ -47,7 +47,7 @@ export function WorkWall({ projects }: { projects: Project[] }) {
       {/* Empty until someone points at a film or opens one, so Vimeo costs nothing on page load. */}
       <dialog
         className="player"
-        aria-label={film ? `${film.title}, ${film.client}` : "Film"}
+        aria-label={film ? filmName(film) : "Film"}
         ref={dialog}
         onClose={() => {
           setOpen(false);
@@ -74,9 +74,11 @@ function Tile({ project, onPlay, onRest }: { project: Project; onPlay: () => voi
         </video>
       )}
       <span className="names">
-        <span className="display film-title" data-ink>
-          {project.title}
-        </span>{" "}
+        {project.title && (
+          <span className="display film-title" data-ink>
+            {project.title}
+          </span>
+        )}{" "}
         <span className="display brand" data-ink>
           {project.client}
         </span>

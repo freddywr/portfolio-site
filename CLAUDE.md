@@ -23,7 +23,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Work tiles follow the SLAPS hierarchy: brand name big, film title small (75% white) above it, both bottom-left over the thumbnail on a bottom-up scrim. Nothing under the tile. Full-width tiles on phones.
 - Home slides too: client name biggest, film title smaller below it, then "Director <name>" as a label.
 - Missing pictures (Fred, 22 Dec): never borrow a still from another project. If a film has no picture yet, show "Image missing".
-- Film pictures and clips go in only once Fred has loaded the right files (Fred, 22 Dec). In so far: Autotrader, Focusrite and Amazon (23 Dec), Vote Wales and Jake Isaac (26 Dec). The repo is public and its history keeps everything.
+- Film pictures and clips go in only once Fred has loaded the right files (Fred, 22 Dec). In so far: Autotrader, Focusrite and Amazon (23 Dec), Vote Wales, Jake Isaac and Rebura (26 Dec). The repo is public and its history keeps everything.
 - Stills Fred grabs on his Mac come out lighter than the film (macOS lifts video). Correct them back to the film's own values, or the picture jumps when the clip fades in.
 - Header and the bottom line on the films (details and arrow): white text with `mix-blend-mode: difference`, as SLAPS does (Fred, 22 Dec).
 - Menu icon (Fred, 22 Dec): three fine lines, 2px / 1px / 2px, the middle one thinnest.

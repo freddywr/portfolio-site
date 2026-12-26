@@ -1,10 +1,11 @@
 // The Work wall, in the order it shows. Files live in public/work/, except the clips shared with the home page.
-// Leave a file out if we don't have it: the tile then says "Image missing". Fred supplies every file: five are in (26 Dec 2026).
+// Leave a file out if we don't have it: the tile then says "Image missing". Fred supplies every file: six are in (26 Dec 2026).
 
 export type Project = {
   slug: string;
   client: string;
-  title: string;
+  /** Leave it out until Fred gives us the film's name: the tile then shows the client alone. */
+  title?: string;
   /** 16:9 picture, 1600x900. */
   still?: string;
   /** Silent MP4 that plays when a mouse is over the tile. A home film uses its home loop, so it only downloads once (Fred, 26 Dec 2026). */
@@ -19,9 +20,13 @@ export const work: Project[] = [
   { slug: "amazon", client: "Amazon", title: "Community First", still: "/work/amazon.webp", clip: "/films/amazon.mp4", vimeo: "https://vimeo.com/1258054760" },
   { slug: "vote-wales", client: "Vote Wales", title: "Voting With Confidence", still: "/work/vote-wales.webp", clip: "/work/vote-wales.mp4", vimeo: "https://vimeo.com/1258054167" },
   { slug: "jake-isaac", client: "Jake Isaac", title: "I'm A Man", still: "/work/jake-isaac.webp", clip: "/work/jake-isaac.mp4" },
+  { slug: "rebura", client: "Rebura", still: "/work/rebura.webp", clip: "/work/rebura.mp4", vimeo: "https://vimeo.com/1258057991" },
   { slug: "visit-wales", client: "Visit Wales", title: "A Welcome Distraction" },
   { slug: "urban-outfitters", client: "Urban Outfitters", title: "EveryYouth" },
   { slug: "fender", client: "Fender", title: "The One For London" },
   { slug: "toast", client: "Toast", title: "ReLondon x Toast" },
   { slug: "hmg", client: "HMG", title: "Skills Case Study" },
 ];
+
+/** "Maybe It's Time, Autotrader", or the client alone while we don't have the film's name. */
+export const filmName = ({ title, client }: Project) => [title, client].filter(Boolean).join(", ");
