@@ -41,7 +41,9 @@ async function open(page: Page, { autoplay = true, blocked = false } = {}) {
 
 test("a film starts by itself, and our buttons play, pause and mute it", async ({ page }) => {
   const { player, button, slider } = await open(page);
-  await expect(button("Pause")).toBeFocused();
+  await expect(button("Pause")).toBeVisible();
+  await expect(player.locator(".stage")).toBeFocused(); // no button lit up on arrival
+  await expect(player.locator(".big-play")).not.toHaveClass(/on/);
   await expect(player.locator(".poster")).toHaveClass(/gone/);
   await expect(slider).toHaveAttribute("aria-valuetext", /0:0[1-9] of 1:00/);
   await page.keyboard.press("Space");
@@ -93,8 +95,10 @@ test("if the browser won't start a film, the still stays and the button says Pla
   const { player, button } = await open(page, { autoplay: false });
   await expect(button("Play")).toBeVisible();
   await expect(player.locator(".poster")).not.toHaveClass(/gone/);
-  await button("Play").click();
+  await expect(player.locator(".big-play")).toHaveCSS("opacity", "1");
+  await player.locator(".screen").click();
   await expect(player.locator(".poster")).toHaveClass(/gone/);
+  await expect(player.locator(".big-play")).toHaveCSS("opacity", "0");
 });
 
 test("the still comes back at the end, and Play starts again", async ({ page }) => {
@@ -164,7 +168,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1000, 700], 
         left: play!.left, right: innerWidth - full!.right,
         overlap: Math.max(name!.bottom - screen!.top, screen!.bottom - play!.top),
         crossGap: cross!.left - Math.max(...[...document.querySelectorAll(".film-name span")].map((s) => s.getBoundingClientRect().right)),
-        tall: innerHeight - full!.bottom, screen: screen!.height,
+        tall: innerHeight - full!.bottom, screen: screen!.height, gap: play!.top - screen!.bottom,
       };
     });
     expect(Math.abs(m.left - m.margin)).toBeLessThan(1);
@@ -172,6 +176,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1000, 700], 
     expect(m.overlap).toBeLessThanOrEqual(0);
     expect(m.crossGap).toBeGreaterThanOrEqual(0);
     expect(m.tall).toBeGreaterThan(0);
-    expect(m.screen).toBeGreaterThan(height * 0.55);
+    if (width <= 600) expect(m.gap).toBeLessThan(64); // phones: the controls stay with the film
+    else expect(m.screen).toBeGreaterThan(height * 0.55);
   });
 }

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { alignInk } from "@/components/InkAlign";
+import { PlayerIcon } from "@/components/PlayerIcons";
 import { useVimeo } from "@/components/useVimeo";
 import { vimeoPlayer } from "@/content/vimeo";
 import type { Project } from "@/content/work";
@@ -13,17 +14,22 @@ type Props = { project: Project; link: string; tileSizes: string; open: boolean;
 export function FilmPlayer({ project, link, tileSizes, open, onClose }: Props) {
   const { frame, film, send, toggle, mute, seekTo } = useVimeo(open);
   const { stage, full, idle, wake, toggleFull } = useFullScreen(() => send("requestFullscreen"));
-  const play = useRef<HTMLButtonElement>(null);
   const asleep = useRef(false);
 
   useEffect(() => {
     if (!open) return;
-    play.current?.focus({ preventScroll: true }); // so the space bar works straight away
+    // Focus goes to the player, not to a button: iPhones draw a box around a button focused from code.
+    stage.current?.focus({ preventScroll: true });
     alignInk();
-  }, [open]);
+  }, [open, stage]);
 
   const onKeyDown = (event: KeyboardEvent) => {
     wake();
+    if (event.key === " " && event.target === event.currentTarget) {
+      event.preventDefault();
+      toggle();
+      return;
+    }
     const onSlider = event.target instanceof HTMLInputElement;
     if (!film.ready || onSlider || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
     event.preventDefault();
@@ -31,10 +37,12 @@ export function FilmPlayer({ project, link, tileSizes, open, onClose }: Props) {
   };
 
   const { title, client, still } = project;
+  /** Before the first press on browsers that won't start a film by themselves (iPhones often won't), and again at the end. */
+  const inviting = film.ready && !film.playing && !film.started;
   const loading = !film.failed && (!film.ready || film.waiting);
   const hidden = full && idle && film.playing;
   return (
-    <div className={`stage${full ? " full" : ""}${hidden ? " idle" : ""}`} ref={stage} onKeyDown={onKeyDown} onPointerMove={wake}>
+    <div className={`stage${full ? " full" : ""}${hidden ? " idle" : ""}`} ref={stage} tabIndex={-1} onKeyDown={onKeyDown} onPointerMove={wake}>
       <p className="film-name display">
         <span data-ink>{client}</span> <span className="film-name-title" data-ink>{title}</span>
       </p>
@@ -68,7 +76,11 @@ export function FilmPlayer({ project, link, tileSizes, open, onClose }: Props) {
             wake();
           }}
           onClick={() => !asleep.current && toggle()}
-        />
+        >
+          <span className={`big-play${inviting ? " on" : ""}`}>
+            <PlayerIcon name="play" />
+          </span>
+        </div>
       </div>
 
       {film.failed ? (
@@ -80,8 +92,8 @@ export function FilmPlayer({ project, link, tileSizes, open, onClose }: Props) {
         </p>
       ) : (
         <div className="controls-row label" role="group" aria-label="Film controls">
-          <button className="link c-play" type="button" ref={play} onClick={toggle}>
-            {loading ? "Loading" : film.playing ? "Pause" : "Play"}
+          <button className={`icon c-play${loading ? " loading" : ""}`} type="button" aria-label={loading ? "Loading" : film.playing ? "Pause" : "Play"} onClick={toggle}>
+            <PlayerIcon name={film.playing ? "pause" : "play"} />
           </button>
           <span className="c-now">{clock(film.seconds)}</span>
           <div className="seek">
@@ -107,11 +119,11 @@ export function FilmPlayer({ project, link, tileSizes, open, onClose }: Props) {
             />
           </div>
           <span className="c-end">{clock(film.duration)}</span>
-          <button className="link c-sound" type="button" onClick={mute}>
-            {film.muted ? "Unmute" : "Mute"}
+          <button className="icon c-sound" type="button" aria-label={film.muted ? "Unmute" : "Mute"} onClick={mute}>
+            <PlayerIcon name={film.muted ? "muted" : "sound"} />
           </button>
-          <button className="link c-full" type="button" onClick={toggleFull}>
-            {full ? "Exit full screen" : "Full screen"}
+          <button className="icon c-full" type="button" aria-label={full ? "Exit full screen" : "Full screen"} onClick={toggleFull}>
+            <PlayerIcon name={full ? "small" : "full"} />
           </button>
         </div>
       )}
