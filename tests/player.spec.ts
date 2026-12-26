@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { work } from "../content/work";
+import { homeFilms } from "../content/films";
+import { filmName, work } from "../content/work";
 
 const first = work.find((project) => project.vimeo && project.still)!;
 const { vimeo: link } = first;
@@ -28,6 +29,17 @@ const vimeo = (allowed: boolean) => `<body style="margin:0;background:#357"><scr
   }, 100);
   setTimeout(() => say({ event: "ready" }), 200);
 </script>`;
+
+/** Stands in for Vimeo, and keeps count of how often it is asked for a film. */
+async function standIn(page: Page) {
+  const asked: string[] = [];
+  await page.route("https://*.vimeocdn.com/**", (route) => route.abort());
+  await page.route("https://player.vimeo.com/**", (route) => {
+    asked.push(route.request().url());
+    return route.fulfill({ contentType: "text/html", body: vimeo(true) });
+  });
+  return asked;
+}
 
 /** Opens the first film that has a link, or the one asked for. */
 async function open(page: Page, { autoplay = true, blocked = false, project = first } = {}) {
@@ -58,12 +70,7 @@ test("a film starts by itself, and our buttons play, pause and mute it", async (
 
 test("a film is ready and waiting once a mouse rests on its tile, but makes no sound", async ({ page, isMobile }) => {
   test.skip(isMobile, "phones have no mouse");
-  const asked: string[] = [];
-  await page.route("https://*.vimeocdn.com/**", (route) => route.abort());
-  await page.route("https://player.vimeo.com/**", (route) => {
-    asked.push(route.request().url());
-    return route.fulfill({ contentType: "text/html", body: vimeo(true) });
-  });
+  const asked = await standIn(page);
   await page.goto("/");
   await page.waitForTimeout(500);
   expect(asked).toEqual([]); // nothing on page load
@@ -191,4 +198,93 @@ test("a square film fills the width of an upright phone", async ({ page }) => {
   expect(screen.height).toBeCloseTo(screen.width, 0);
   expect(full.y).toBeGreaterThan(screen.y + screen.height);
   expect(full.y + full.height).toBeLessThan(844);
+});
+
+/** A home film's button. Only the film on screen has one that can be pressed. */
+const homeFilm = (page: Page, index: number) => {
+  const project = work.find(({ slug }) => slug === homeFilms[index]!.slug)!;
+  return { project, button: page.locator(".film-open").nth(index), player: page.getByRole("dialog", { name: filmName(project) }) };
+};
+const onScreen = (page: Page, index: number) => expect(page.locator(".film").nth(index)).toHaveClass(/on/);
+
+for (const index of homeFilms.keys()) {
+  test(`pressing home film ${index + 1} plays that film`, async ({ page, isMobile }) => {
+    const asked = await standIn(page);
+    await page.goto("/");
+    await expect(page.locator(".bar i").first()).toHaveClass(/on|done/);
+    for (let film = 1; film <= index; film++) {
+      await page.keyboard.press("ArrowDown");
+      await onScreen(page, film);
+      await page.waitForTimeout(900); // the glide
+    }
+    expect(asked).toEqual([]); // Vimeo costs nothing until a film is pressed
+    const { project, player } = homeFilm(page, index);
+    const { width, height } = page.viewportSize()!;
+    // On the picture, and then on the big title: the whole screen is the button.
+    for (const [x, y] of [[width / 2, height / 2], [60, height - 100]] as const) {
+      if (isMobile) await page.touchscreen.tap(x, y);
+      else await page.mouse.click(x, y);
+      await expect(player).toBeVisible();
+      await expect(player.locator(".poster")).toHaveClass(/gone/);
+      await expect(page.locator(".film video.playing").nth(0)).toHaveJSProperty("paused", true);
+      await player.getByRole("button", { name: "Close film" }).click();
+      await expect(player).toBeHidden();
+      await onScreen(page, index);
+    }
+    expect(new Set(asked.map((url) => url.match(/video\/(\d+)/)?.[1]))).toEqual(new Set([project.vimeo!.match(/\d+$/)![0]]));
+  });
+}
+
+test("the home page waits while a film plays, then gives it its full time again", async ({ page }) => {
+  await standIn(page);
+  await page.goto("/");
+  const { button, player } = homeFilm(page, 0);
+  await button.click();
+  await expect(player).toBeVisible();
+  await page.waitForTimeout(8500); // longer than the film's own 7 seconds
+  await onScreen(page, 0);
+  await page.keyboard.press("Escape");
+  await expect(player).toBeHidden();
+  await expect(button).not.toBeFocused(); // no outline round the whole screen for a mouse or finger
+  await page.waitForTimeout(4000);
+  await onScreen(page, 0);
+  await expect(page.locator(".film").nth(1)).toHaveClass(/on/, { timeout: 6000 });
+});
+
+test("the keyboard can open a home film, and the page doesn't take it away first", async ({ page }) => {
+  await standIn(page);
+  await page.goto("/");
+  await expect(page.locator(".bar i").first()).toHaveClass(/on|done/);
+  const { button, player } = homeFilm(page, 0);
+  for (let presses = 0; presses < 15 && !(await button.evaluate((el) => el === document.activeElement)); presses++) await page.keyboard.press("Tab");
+  await expect(button).toBeFocused();
+  await expect(button).toHaveCSS("outline-style", "solid");
+  await page.waitForTimeout(8500);
+  await onScreen(page, 0);
+  await page.keyboard.press("Enter");
+  await expect(player).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(player).toBeHidden();
+  await expect(button).toBeFocused();
+});
+
+test("a swipe or a scroll on a home film still moves one film, and opens nothing", async ({ page, isMobile }) => {
+  const asked = await standIn(page);
+  await page.goto("/");
+  await expect(page.locator(".bar i").first()).toHaveClass(/on|done/);
+  if (isMobile) {
+    const finger = await page.context().newCDPSession(page);
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", y?: number) =>
+      finger.send("Input.dispatchTouchEvent", { type, touchPoints: y === undefined ? [] : [{ x: 200, y }] });
+    await touch("touchStart", 600);
+    for (let y = 580; y > 300; y -= 20) await touch("touchMove", y);
+    await touch("touchEnd");
+  } else {
+    await page.mouse.move(400, 400);
+    await page.mouse.wheel(0, 120);
+  }
+  await onScreen(page, 1);
+  await page.waitForTimeout(900);
+  await expect(page.locator(".player")).toBeHidden();
+  expect(asked).toEqual([]);
 });

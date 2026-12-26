@@ -8,20 +8,20 @@
  * - Only the film on screen plays. The next loop downloads quietly behind it.
  * - With reduced motion nothing glides or plays. With data saver on, the stills stay.
  *
- * Returns a function that undoes everything, for when the page is left.
+ * Returns `stop`, which undoes everything for when the page is left, and `wait`, which holds the films still while one plays in the player.
  */
 
 import { loadClip } from "./Clip";
 
 /** `holds` is how long each film stays, in seconds. */
-export function startReel(reel: HTMLElement, holds: number[]): () => void {
+export function startReel(reel: HTMLElement, holds: number[]): { stop: () => void; wait: (waiting: boolean) => void } {
   const films = [...reel.querySelectorAll<HTMLElement>(".film")];
   const bars = [...reel.querySelectorAll<HTMLElement>(".bar i")];
   const hud = reel.querySelector<HTMLElement>(".hud");
   const count = reel.querySelector<HTMLElement>(".count");
   const hint = reel.querySelector<HTMLElement>(".hint");
   const firstFilm = films[0];
-  if (!firstFilm || !hud || !count || !hint) return () => {};
+  if (!firstFilm || !hud || !count || !hint) return { stop: () => {}, wait: () => {} };
 
   const lastIndex = films.length - 1;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -37,6 +37,7 @@ export function startReel(reel: HTMLElement, holds: number[]): () => void {
   let glideFrame = 0;
   let gliding = false;
   let pastFilms = false;
+  let waiting = false; // a film is playing in the player, over the page
 
   const screen = () => firstFilm.offsetHeight;
   const start = () => reel.getBoundingClientRect().top + scrollY;
@@ -68,7 +69,7 @@ export function startReel(reel: HTMLElement, holds: number[]): () => void {
   // ---- video -------------------------------------------------------------------------------------
   const playCurrent = () => {
     if (reduced || saveData) return;
-    const hidden = document.hidden || pastFilms;
+    const hidden = document.hidden || pastFilms || waiting;
     videos.forEach((video, i) => {
       if (!video) return;
       if (i !== current || hidden) return video.pause();
@@ -95,25 +96,46 @@ export function startReel(reel: HTMLElement, holds: number[]): () => void {
       film.classList.toggle("on", i === index);
       if (i === index) film.removeAttribute("aria-hidden");
       else film.setAttribute("aria-hidden", "true");
+      film.querySelector(".film-open")?.toggleAttribute("inert", i !== index);
     });
     count.textContent = `Film ${index + 1} of ${films.length}`;
+    startBar();
+    hold();
+    playCurrent();
+  };
+
+  const startBar = () => {
     bars.forEach((bar, i) => {
       bar.classList.remove("on");
-      bar.classList.toggle("done", i < index || (reduced && i === index));
+      bar.classList.toggle("done", i < current || (reduced && i === current));
     });
     void reel.offsetWidth; // restarts the bar's animation
-    if (!reduced) bars[index]?.classList.add("on");
-    hold();
+    if (!reduced) bars[current]?.classList.add("on");
+  };
+
+  /** While a film plays in the player its loop stops, and so does the countdown. Both start afresh when it closes. */
+  const wait = (now: boolean) => {
+    if (now === waiting) return;
+    waiting = now;
+    const loop = videos[current];
+    if (waiting) clearTimeout(holdTimer);
+    else {
+      if (loop) loop.currentTime = 0;
+      startBar();
+      hold();
+    }
     playCurrent();
   };
 
   const hold = (ms = (holds[current] ?? 6) * 1000) => {
     clearTimeout(holdTimer);
-    if (!reduced && current < lastIndex) holdTimer = window.setTimeout(advance, ms);
+    if (!reduced && !waiting && current < lastIndex) holdTimer = window.setTimeout(advance, ms);
   };
   const advance = () => {
     const resting = Math.abs(position() - current) < 0.02;
-    if (document.hidden || menuOpen() || !resting) return hold(800);
+    // Someone on the keyboard may be about to open this film: don't take it away from them.
+    const chosen = films[current]?.querySelector(".film-open:focus-visible");
+    if (document.hidden || menuOpen() || !resting || chosen) return hold(800);
     glideTo(current + 1, 1000);
   };
 
@@ -279,12 +301,15 @@ export function startReel(reel: HTMLElement, holds: number[]): () => void {
   void document.fonts.ready.then(measure);
   paint();
 
-  return () => {
-    events.abort();
-    clearTimeout(holdTimer);
-    clearTimeout(settleTimer);
-    cancelAnimationFrame(paintFrame);
-    cancelAnimationFrame(glideFrame);
-    videos.forEach((video) => video?.pause());
+  return {
+    wait,
+    stop: () => {
+      events.abort();
+      clearTimeout(holdTimer);
+      clearTimeout(settleTimer);
+      cancelAnimationFrame(paintFrame);
+      cancelAnimationFrame(glideFrame);
+      videos.forEach((video) => video?.pause());
+    },
   };
 }

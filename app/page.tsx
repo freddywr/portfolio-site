@@ -1,5 +1,6 @@
 import { About } from "@/components/About";
 import { Films } from "@/components/Films";
+import { PlayerProvider } from "@/components/Player";
 import { Testimonials } from "@/components/Testimonials";
 import { WorkWall } from "@/components/WorkWall";
 import { homeFilms } from "@/content/films";
@@ -12,10 +13,12 @@ export default function Home() {
       <h1 className="sr">
         {site.name}, {site.role}
       </h1>
-      <Films films={homeFilms} />
-      <WorkWall projects={work} />
-      <About />
-      <Testimonials />
+      <PlayerProvider>
+        <Films films={homeFilms} />
+        <WorkWall projects={work} />
+        <About />
+        <Testimonials />
+      </PlayerProvider>
     </main>
   );
 }
