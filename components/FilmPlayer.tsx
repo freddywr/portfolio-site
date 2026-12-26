@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { alignInk } from "@/components/InkAlign";
 import { PlayerIcon } from "@/components/PlayerIcons";
 import { useVimeo } from "@/components/useVimeo";
@@ -51,7 +51,7 @@ export function FilmPlayer({ project, link, tileSizes, open, onClose }: Props) {
         <i aria-hidden="true" />
       </button>
 
-      <div className="screen">
+      <div className="screen" style={{ "--shape": project.shape } as CSSProperties}>
         <iframe
           ref={frame}
           src={vimeoPlayer(link)}

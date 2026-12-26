@@ -2,7 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { work } from "../content/work";
 
-const { title, client, vimeo: link } = work.find((project) => project.vimeo && project.still)!;
+const first = work.find((project) => project.vimeo && project.still)!;
+const { vimeo: link } = first;
 
 // Vimeo is stood in for by a page that speaks the same messages as its player SDK, so this checks our side only.
 // It plays a 60 second film ten times too fast, and `autoplay: false` acts like a browser that refuses until someone presses Play.
@@ -28,8 +29,9 @@ const vimeo = (allowed: boolean) => `<body style="margin:0;background:#357"><scr
   setTimeout(() => say({ event: "ready" }), 200);
 </script>`;
 
-/** Opens the first film that has a link. */
-async function open(page: Page, { autoplay = true, blocked = false } = {}) {
+/** Opens the first film that has a link, or the one asked for. */
+async function open(page: Page, { autoplay = true, blocked = false, project = first } = {}) {
+  const { title, client } = project;
   await page.route("https://*.vimeocdn.com/**", (route) => route.abort());
   await page.route("https://player.vimeo.com/**", (route) => (blocked ? route.abort() : route.fulfill({ contentType: "text/html", body: vimeo(autoplay) })));
   await page.goto("/");
@@ -65,7 +67,7 @@ test("a film is ready and waiting once a mouse rests on its tile, but makes no s
   await page.goto("/");
   await page.waitForTimeout(500);
   expect(asked).toEqual([]); // nothing on page load
-  const tile = page.getByRole("button", { name: `${title} ${client}` });
+  const tile = page.getByRole("button", { name: `${first.title} ${first.client}` });
   await tile.hover();
   await expect.poll(() => asked.length).toBe(1);
   await page.waitForTimeout(500);
@@ -180,3 +182,13 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1000, 700], 
     else expect(m.screen).toBeGreaterThan(height * 0.55);
   });
 }
+
+test("a square film fills the width of an upright phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { player, button } = await open(page, { project: work.find((project) => project.shape === 1)! });
+  await expect(button("Pause")).toBeVisible();
+  const [screen, full] = [(await player.locator(".screen").boundingBox())!, (await button("Full screen").boundingBox())!];
+  expect(screen.height).toBeCloseTo(screen.width, 0);
+  expect(full.y).toBeGreaterThan(screen.y + screen.height);
+  expect(full.y + full.height).toBeLessThan(844);
+});
