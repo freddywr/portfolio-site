@@ -256,7 +256,7 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
   .wall { grid-template-columns: minmax(0, 1fr); }
   .tile .names { left: 12px; bottom: 12px; }
   .tile .film-title { font-size: 20px; }
-  .tile .brand { font-size: 52px; }
+  .tile .brand { font-size: min(52px, 15.4vw); } /* smaller under 338px, so "Oak Furnitureland" stays on one line */
   .tile::after { background: linear-gradient(to top, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.58) 40%, rgba(0, 0, 0, 0) 80%); }
 }
 

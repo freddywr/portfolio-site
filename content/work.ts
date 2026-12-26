@@ -1,5 +1,5 @@
 // The Work wall, in the order it shows. Files live in public/work/, except the clips shared with the home page.
-// Leave a file out if we don't have it: the tile then says "Image missing". Fred supplies every file: eight are in (26 Dec 2026).
+// Leave a file out if we don't have it: the tile then says "Image missing". Fred supplies every file: thirteen are in (26 Dec 2026).
 
 export type Project = {
   slug: string;
@@ -24,11 +24,15 @@ export const work: Project[] = [
   { slug: "jake-isaac", client: "Jake Isaac", title: "I'm A Man", still: "/work/jake-isaac.webp", clip: "/work/jake-isaac.mp4", vimeo: "https://vimeo.com/1258061531", shape: 1 },
   { slug: "rebura", client: "Rebura", title: "A Platform That Can Keep Up", still: "/work/rebura.webp", clip: "/work/rebura.mp4", vimeo: "https://vimeo.com/1258057991" },
   { slug: "urban-outfitters", client: "Urban Outfitters", title: "EveryYouth", still: "/work/urban-outfitters.webp", clip: "/work/urban-outfitters.mp4", vimeo: "https://vimeo.com/1258058287" },
-  { slug: "harringtons", client: "Harringtons", still: "/work/harringtons.webp", clip: "/work/harringtons.mp4", vimeo: "https://vimeo.com/1258064055" },
+  { slug: "harringtons", client: "Harringtons", title: "No Compromise", still: "/work/harringtons.webp", clip: "/work/harringtons.mp4", vimeo: "https://vimeo.com/1258064055" },
+  { slug: "westcom", client: "Westcon Comstor", title: "Delivering Your Potential", still: "/work/westcom.webp", clip: "/work/westcom.mp4", vimeo: "https://vimeo.com/1258072710" },
+  { slug: "oak-furnitureland-i-win", client: "Oak Furnitureland", title: "I Win", still: "/work/oak-furnitureland-i-win.webp", clip: "/work/oak-furnitureland-i-win.mp4", vimeo: "https://vimeo.com/1258072104" },
+  { slug: "oak-furnitureland-the-real-difference", client: "Oak Furnitureland", title: "The Real Difference", still: "/work/oak-furnitureland-the-real-difference.webp", clip: "/work/oak-furnitureland-the-real-difference.mp4", vimeo: "https://vimeo.com/1258072142" },
+  { slug: "wellesley", client: "Wellesley", title: "Interesting Street", still: "/work/wellesley.webp", clip: "/work/wellesley.mp4", vimeo: "https://vimeo.com/1258084467" },
+  { slug: "hmg", client: "HMG", title: "Can't Make A Promise", still: "/work/hmg.webp", clip: "/work/hmg.mp4", vimeo: "https://vimeo.com/1258085600" },
   { slug: "visit-wales", client: "Visit Wales", title: "A Welcome Distraction" },
   { slug: "fender", client: "Fender", title: "The One For London" },
   { slug: "toast", client: "Toast", title: "ReLondon x Toast" },
-  { slug: "hmg", client: "HMG", title: "Skills Case Study" },
 ];
 
 /** "Maybe It's Time, Autotrader", or the client alone while we don't have the film's name. */
