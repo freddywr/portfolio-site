@@ -89,10 +89,10 @@ function playClip({ currentTarget, pointerType }: PointerEvent<HTMLElement>) {
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
   if (pointerType !== "mouse" || saveData || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const clip = currentTarget.querySelector("video");
-  clip?.play().then(() => clip.classList.add("live"), () => {});
+  clip?.play().then(() => clip.classList.add("playing"), () => {});
 }
 function stopClip({ currentTarget }: PointerEvent<HTMLElement>) {
   const clip = currentTarget.querySelector("video");
   clip?.pause();
-  clip?.classList.remove("live");
+  clip?.classList.remove("playing");
 }
