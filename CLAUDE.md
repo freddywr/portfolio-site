@@ -41,7 +41,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - No Inter, Roboto, Geist or Poppins. No box-shadows, glassmorphism or backdrop blur, except the message bubbles over the headshot (Fred, 22 Dec).
 - No gradients, except black-to-transparent readability scrims behind titles on video and thumbnails (Fred, 21 Dec).
 - No new npm packages without Fred's OK. List the package and its reason in the PR.
-- No GIFs. Hover clips are MP4 (720p, about 2.5 Mbps, under 2 MB). Every clip also gets a smaller HEVC copy beside it, `name.hevc.mp4`, at the same quality (compare SSIM); browsers that can't play it take the plain one. Stills are under 300 KB.
+- No GIFs. Hover clips are MP4 (720p, about 2.5 Mbps, under 2 MB). Every clip also gets a smaller HEVC copy beside it, `name.hevc.mp4`, at the same quality (compare SSIM); browsers that can't play it take the plain one. A home film's Work tile plays its home loop, not a clip of its own, so it only downloads once (Fred, 26 Dec). Stills are under 300 KB.
 - No secrets in code or chat. `.env*` files are never committed or read.
 - No project detail pages. Clicking a work tile opens the Vimeo player in an overlay.
 - No uniform "card grid with icon + heading + blurb" sections. No centring everything.

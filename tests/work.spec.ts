@@ -125,3 +125,18 @@ test("clips are ready before the mouse arrives, and never fetched on touch scree
     expect((await ready()).some(Boolean)).toBe(false);
   } else await expect.poll(async () => (await ready()).every(Boolean)).toBe(true);
 });
+
+test("a home film's Work tile plays the same file as the home page", async ({ page }) => {
+  await page.goto("/");
+  const files = (where: string) =>
+    page.locator(where).evaluateAll((videos) =>
+      videos.map((video) => {
+        const source = [...video.querySelectorAll("source")].filter((s) => !s.media.includes("max-width")).at(-1);
+        return source?.getAttribute("src") ?? source?.dataset.src;
+      }),
+    );
+  const home = await files(".film video");
+  expect(home).toHaveLength(3);
+  expect(home).not.toContain(undefined);
+  expect((await files(".tile video")).slice(0, 3)).toEqual(home);
+});
