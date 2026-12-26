@@ -27,6 +27,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Stills Fred grabs on his Mac come out lighter than the film (macOS lifts video). Correct them back to the film's own values, or the picture jumps when the clip fades in.
 - Header and the bottom line on the films (details and arrow): white text with `mix-blend-mode: difference`, as SLAPS does (Fred, 22 Dec).
 - Menu icon (Fred, 22 Dec): three fine lines, 2px / 1px / 2px, the middle one thinnest.
+- Tab icon (Fred, 26 Dec): an F in red dots, two dots thick, both bars the same length, on a rounded black square. The same one everywhere: tab and iPhone.
 - Award and licence logos (Fred, 22 Dec): one colour, white on transparent, flipped to black in light mode. No coloured ones. Logos stacked in a column share a centre line; the widest one sits on the left edge.
 - Testimonials (Fred, 22 Dec): job title and organisation in small caps labels; the person's name stays in normal case. Every line, name and job title sits level, however long the quote is.
 - Copy: only Fred's own words, taken from his current site or his messages. Never invent taglines or CTAs.
