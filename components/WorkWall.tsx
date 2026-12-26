@@ -1,22 +1,17 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
-import { preconnect } from "react-dom";
-import { FilmPlayer } from "@/components/FilmPlayer";
-import { filmName, type Project } from "@/content/work";
+import { useEffect, useRef, type MouseEvent, type PointerEvent } from "react";
+import type { Project } from "@/content/work";
 import { ClipSources } from "./Clip";
+import { usePlayer, warmUp } from "./Player";
 
 const TILE_SIZES = "(max-width:600px) 100vw, (max-width:1000px) 50vw, 33vw";
 
 /** Every film as a wall of pictures. A click opens the film in our player, over the page. */
 export function WorkWall({ projects }: { projects: Project[] }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  // A film is loaded, paused and out of sight, once a mouse rests on its tile. The click then only has to press play.
-  const [film, setFilm] = useState<Project | null>(null);
-  const [open, setOpen] = useState(false);
+  const player = usePlayer();
   const resting = useRef(0);
-  const close = () => dialog.current?.close();
   const wall = useRef<HTMLUListElement>(null);
   useEffect(() => (wall.current ? readyClips(wall.current) : undefined), []);
 
@@ -32,30 +27,16 @@ export function WorkWall({ projects }: { projects: Project[] }) {
               project={project}
               onRest={(there) => {
                 clearTimeout(resting.current);
-                if (there) resting.current = window.setTimeout(() => setFilm(project), 120);
+                if (there) resting.current = window.setTimeout(() => player.ready(project, TILE_SIZES), 120);
               }}
               onPlay={() => {
                 clearTimeout(resting.current);
-                setFilm(project);
-                setOpen(true);
-                dialog.current?.showModal();
+                player.play(project, TILE_SIZES);
               }}
             />
           </li>
         ))}
       </ul>
-      {/* Empty until someone points at a film or opens one, so Vimeo costs nothing on page load. */}
-      <dialog
-        className="player"
-        aria-label={film ? filmName(film) : "Film"}
-        ref={dialog}
-        onClose={() => {
-          setOpen(false);
-          setFilm(null);
-        }}
-      >
-        {film?.vimeo && <FilmPlayer key={film.slug} project={film} link={film.vimeo} tileSizes={TILE_SIZES} open={open} onClose={close} />}
-      </dialog>
     </section>
   );
 }
@@ -107,11 +88,6 @@ function Tile({ project, onPlay, onRest }: { project: Project; onPlay: () => voi
       {inside}
     </div>
   );
-}
-
-/** Opens the line to Vimeo as soon as a finger lands or the Tab key arrives, so opening the film has less to wait for. */
-function warmUp() {
-  for (const host of ["player.vimeo.com", "f.vimeocdn.com", "i.vimeocdn.com"]) preconnect(`https://${host}`);
 }
 
 const saveData = () => (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ?? false;

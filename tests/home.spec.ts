@@ -111,8 +111,14 @@ test("a phone that refuses to start films by itself starts them at the first tou
   await open(page);
   const film = page.locator(".film video").first();
   await expect(film).not.toHaveClass(/playing/);
-  await page.locator(".film .titles").first().click();
+  // A touch on the film opens the whole film (Fred, 26 Dec), so its loop starts once that is closed.
+  await page.route("https://*.vimeo.com/**", (route) => route.abort());
+  await page.locator(".film-open").first().click();
+  await expect(page.locator(".player")).toBeVisible();
+  await expect(film).not.toHaveClass(/playing/);
+  await page.getByRole("button", { name: "Close film" }).click();
   await expect(film).toHaveClass(/playing/);
+  await expect(film).toHaveJSProperty("paused", false);
 });
 
 test("browsers may keep the films, so a second visit doesn't download them again", async ({ page, request }) => {
