@@ -11,9 +11,27 @@ const fingerprints = Object.fromEntries(
   ),
 );
 
+// The old Framer site's film pages. Links to them, from Google or from old emails, land on the Work wall.
+const oldFilmPages = [
+  "hmg",
+  "younglivesvscancer",
+  "everyyouth",
+  "huwjones",
+  "relondon",
+  "jakeisaac",
+  "oakfurniturelandsofa",
+  "oakfurniturelandrebrand",
+  "vote.wales",
+  "harringtons",
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   env: { FILM_FINGERPRINTS: JSON.stringify(fingerprints) },
+  redirects: async () => [
+    ...oldFilmPages.map((page) => ({ source: `/${page}`, destination: "/#work", permanent: true })),
+    { source: "/photography", destination: "/", permanent: false }, // temporary: Playground may come back
+  ],
   // Without this, Vercel tells browsers to check back for every film on every visit.
   // Safe for a year, because a replaced film gets a new address.
   headers: async () => [

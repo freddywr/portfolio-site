@@ -1,6 +1,7 @@
 // Words and links used across the site. Only Fred's own words: nothing invented.
 
 export const site = {
+  url: "https://fredtheproducer.co.uk", // the main address: no www, same as the old site
   name: "Fred Raistrick",
   role: "Creative Producer",
   title: "Fred Raistrick – Award-Winning Creative Producer",
