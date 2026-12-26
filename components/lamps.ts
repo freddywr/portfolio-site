@@ -30,7 +30,9 @@ export async function loadWorld(src: string): Promise<World> {
   const pen = sheet(WIDE, HIGH).getContext("2d", { willReadFrequently: true })!;
   pen.drawImage(picture, 0, 0);
   const { data } = pen.getImageData(0, 0, WIDE, HIGH);
-  return Uint8Array.from({ length: WIDE * HIGH }, (_, i) => (data[i * 4]! > 192 ? 2 : data[i * 4]! > 64 ? 1 : 0));
+  const world = new Uint8Array(WIDE * HIGH);
+  for (let i = 0; i < world.length; i++) world[i] = data[i * 4]! > 192 ? 2 : data[i * 4]! > 64 ? 1 : 0; // a plain loop: Uint8Array.from froze the page
+  return world;
 }
 
 // ---- lamps ----

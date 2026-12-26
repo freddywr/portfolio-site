@@ -30,7 +30,7 @@ const rows: Row[] = [
   ["Jake Isaac", "Jake Isaac Acoustic Sessions Album Launch", "2022", "Producer", "jake-isaac"],
   ["Toast Brewing", "ReLondon Campaign", "2022", "Producer"],
   ["Young Lives vs Cancer", "Godfathers Sponsorship Campaign", "2022", "Producer"],
-  ["Huw Jones", "What do you see when you close your eyes", "2022", "Producer"],
+  ["Huw Jones", "What do you see when you close your eyes", "2022", "Producer", "huw-jones"],
   ["Ninja Warrior UK", "Ninja Warrior UK", "2021", "Production Manager"],
   ["Oak Furnitureland", "Planet Sofa", "2020", "Production Manager"],
   ["Oak Furnitureland", "The Real Difference - Rebrand Launch Campaign", "2020", "Production Manager"],

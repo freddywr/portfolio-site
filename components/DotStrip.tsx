@@ -74,19 +74,46 @@ function drawStrip(strip: HTMLElement) {
     strip.style.setProperty("--snap", `${(Math.round(top) - top) / devicePixelRatio}px`);
   };
   const screen = () => `${strip.clientWidth} ${devicePixelRatio}`;
-  const paint = () => {
-    if (!world) return;
+  /** Each part of the picture is drawn on its own, so the first drawing can be spread over several frames. */
+  const parts = (land: NonNullable<typeof world>) => {
     drawnAt = screen();
     snap();
     const { p, cols, rows, all, past } = layOut(grid, phone.matches);
-    field.size(all, rows + past * 2, p);
-    [map, mark, clock].forEach((board, i) => board.size(cols[i] ?? 0, rows, p));
-    field.drawField();
-    const london = map.drawMap(world, phone.matches);
-    Object.assign(pin.style, { left: `${london.x}px`, top: `${london.y}px` });
-    pin.style.setProperty("--lamp", `${Math.max(3, p)}px`);
-    mark.drawMark(phone.matches);
-    tick();
+    return [
+      () => {
+        field.size(all, rows + past * 2, p);
+        field.drawField();
+      },
+      () => {
+        map.size(cols[0]!, rows, p);
+        const london = map.drawMap(land, phone.matches);
+        Object.assign(pin.style, { left: `${london.x}px`, top: `${london.y}px` });
+        pin.style.setProperty("--lamp", `${Math.max(3, p)}px`);
+      },
+      () => {
+        mark.size(cols[1]!, rows, p);
+        mark.drawMark(phone.matches);
+      },
+      () => {
+        clock.size(cols[2] ?? 0, rows, p);
+        tick();
+      },
+    ];
+  };
+  const paint = () => {
+    if (world) parts(world).forEach((draw) => draw());
+  };
+  /** The strip comes near while the films above are still gliding, so it draws one part a frame. All at once made that glide stutter. */
+  const paintGently = async () => {
+    const pause = () => new Promise<void>((next) => requestAnimationFrame(() => setTimeout(next)));
+    await pause();
+    if (!world || signal.aborted) return;
+    for (const draw of parts(world)) {
+      draw();
+      await pause();
+      if (signal.aborted) return;
+    }
+    if (screen() !== drawnAt) paint(); // the window changed size in the meantime
   };
 
   const near = new IntersectionObserver(
@@ -97,8 +124,7 @@ function drawStrip(strip: HTMLElement) {
       void Promise.all([loadWorld("/strip/world.png"), document.fonts.load(`44px ${figures}`)]).then(([loaded]) => {
         if (signal.aborted) return;
         world = loaded;
-        paint();
-        strip.dataset.lit = "";
+        return paintGently().then(() => (strip.dataset.lit = ""));
       });
     },
     { rootMargin: "150% 0px" },
