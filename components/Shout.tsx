@@ -67,7 +67,7 @@ export function Shout({ year }: { year: number }) {
         <span className="label say" role="status" ref={small}>
           {said ?? (
             <>
-              © {year} {site.name}
+              <span className="year">© {year}</span> {site.name}
               <span className="more"> · {site.role}</span>
             </>
           )}

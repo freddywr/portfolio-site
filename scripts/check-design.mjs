@@ -30,7 +30,7 @@ function badGradient(line) {
   });
 }
 
-// Three rounded things (Fred, 22 and 26 Dec 2026): the light/dark button (theme-disc), London's dot on the map (ping)
+// Three rounded things (Fred, 22 and 26 Dec 2026): the light/dark button (theme-disc), Cardiff's dot on the map (ping)
 // and the footer's lozenges (loz). Only the corner rule, only lines where every rounded rule starts with one of their classes.
 const isRound = line => {
   const rules = line.split("}").filter(r => /border[a-z-]*-radius/i.test(r));

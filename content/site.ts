@@ -9,7 +9,7 @@ export const site = {
   email: "hello@fredtheproducer.co.uk",
   footerLine: "Gimme A Shout!",
   /** The words under the map, the Storm + Shelter mark and the clock. */
-  strip: { place: "London, UK", making: "Making cool sh*t", time: "Local time" },
+  strip: { place: "Cardiff, UK", making: "Making cool sh*t", time: "Local time" },
   storm: "https://stormandshelter.com",
   links: {
     linkedin: "https://www.linkedin.com/in/fred-raistrick-89b632158",

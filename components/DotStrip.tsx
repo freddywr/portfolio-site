@@ -32,7 +32,7 @@ export function DotStrip() {
         </div>
         <div className="cell">
           <div className="art">
-            <canvas className="clock" role="img" aria-label="The time in London" />
+            <canvas className="clock" role="img" aria-label="The time in the UK" />
           </div>
           <p className="cap">{time}</p>
         </div>
@@ -60,7 +60,7 @@ function drawStrip(strip: HTMLElement) {
     if (!world || !clock.cols || !onScreen || phone.matches) return; // it can come on screen before its part is drawn
     const time = format.format(new Date());
     clock.drawTime(time);
-    clock.canvas.setAttribute("aria-label", `The time in London, ${time.slice(0, 5)}`);
+    clock.canvas.setAttribute("aria-label", `The time in the UK, ${time.slice(0, 5)}`);
   };
   /** On the second, not somewhere inside it. */
   const beat = () => {
@@ -87,8 +87,8 @@ function drawStrip(strip: HTMLElement) {
       },
       () => {
         map.size(cols[0]!, rows, p);
-        const london = map.drawMap(land, phone.matches);
-        Object.assign(pin.style, { left: `${london.x}px`, top: `${london.y}px` });
+        const home = map.drawMap(land, phone.matches);
+        Object.assign(pin.style, { left: `${home.x}px`, top: `${home.y}px` });
         pin.style.setProperty("--lamp", `${Math.max(3, p)}px`);
       },
       () => {

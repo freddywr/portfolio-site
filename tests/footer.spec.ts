@@ -127,9 +127,13 @@ for (const width of [320, 390, 1000, 1440]) {
       const [small, foot] = [".say", ".foot"].map((s) => document.querySelector(s)!.getBoundingClientRect());
       /** The words themselves, not the box they sit in. */
       const words = (selector: string) => {
-        const range = document.createRange();
-        range.selectNodeContents(document.querySelector(selector)!);
-        const lines = [...range.getClientRects()].filter(({ width }) => width > 1);
+        const texts = document.createTreeWalker(document.querySelector(selector)!, NodeFilter.SHOW_TEXT);
+        const lines: DOMRect[] = [];
+        while (texts.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(texts.currentNode);
+          lines.push(...[...range.getClientRects()].filter(({ width }) => width > 1));
+        }
         return { left: Math.min(...lines.map(({ left }) => left)), right: Math.max(...lines.map(({ right }) => right)) };
       };
       /** The line the last letter stands on. */

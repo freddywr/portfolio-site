@@ -639,6 +639,7 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 @media (max-width: 600px) {
   .foot { --big: min(76px, 18.4vw, (100vw - 88px) / 4.21); --room: 176px; } /* the last one keeps the title clear of the copyright on the smallest phones */
   .say { width: 78px; font-size: 10px; line-height: 13px; letter-spacing: 0.02em; }
+  .say .year { display: block; } /* on its own line, or it widens the first one and touches the title */
   .loz { padding: 9px 18px 7px; font-size: 28px; }
   .loz.sq { padding-inline: 16px; border-radius: 13px; }
   .loz.disk { width: 50px; height: 50px; }
