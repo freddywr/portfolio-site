@@ -73,7 +73,7 @@ test("one click plays with a lozenge, two open it, and the keyboard needs one pr
     break;
   }
   expect(tried).toBe(true);
-  await Promise.all([page.context().waitForEvent("page"), foot(page).getByRole("link", { name: "Download CV" }).press("Enter")]);
+  await Promise.all([page.context().waitForEvent("page"), foot(page).getByRole("link", { name: "LinkedIn" }).press("Enter")]);
 });
 
 for (const [name, sideways, up, moves] of [["soft", 0, 30, 8], ["hard and at an angle", 170, 130, 5], ["very hard, off the top", 20, 320, 4]] as const) {

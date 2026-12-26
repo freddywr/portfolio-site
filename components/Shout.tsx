@@ -10,7 +10,6 @@ const lozenges: Lozenge[] = [
   { hint: "open LinkedIn" },
   { hint: "open Instagram" },
   { hint: "copy my email" },
-  { hint: "open my CV" },
   { hint: "go to Work" },
   { hint: "open the Index" },
   {}, // the star is only there to play with
@@ -55,7 +54,7 @@ export function Shout({ year }: { year: number }) {
 
   /** No mail links anywhere (Fred). If the browser won't copy, the address itself shows. */
   const copy = () => void navigator.clipboard.writeText(site.email).then(() => setSaid("Email copied"), () => setSaid(site.email));
-  const { linkedin, instagram, cv } = site.links;
+  const { linkedin, instagram } = site.links;
   const away = { target: "_blank", rel: "noopener", draggable: false };
   const newTab = <span className="sr"> (opens in a new tab)</span>;
 
@@ -84,9 +83,6 @@ export function Shout({ year }: { year: number }) {
         <button className="loz" type="button" onClick={copy} aria-label={`${site.email}: copy to clipboard`}>
           {site.email}
         </button>
-        <a className="loz" href={cv} {...away}>
-          Download CV{newTab}
-        </a>
         <a className="loz sq red" href="#work" draggable={false}>
           Work
         </a>

@@ -57,7 +57,7 @@ function drawStrip(strip: HTMLElement) {
   let timer = 0;
 
   const tick = () => {
-    if (!world || !onScreen || phone.matches) return;
+    if (!world || !clock.cols || !onScreen || phone.matches) return; // it can come on screen before its part is drawn
     const time = format.format(new Date());
     clock.drawTime(time);
     clock.canvas.setAttribute("aria-label", `The time in London, ${time.slice(0, 5)}`);

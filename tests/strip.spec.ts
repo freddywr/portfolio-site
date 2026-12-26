@@ -46,6 +46,8 @@ test("the lamps are drawn, sit on whole pixels and reach both edges of the scree
 });
 
 test("the clock shows the time in London and ticks, but not on phones", async ({ page, isMobile }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
   await jumpTo(page, ".here", 200);
   await expect(page.locator(".here")).toHaveAttribute("data-lit");
@@ -57,6 +59,7 @@ test("the clock shows the time in London and ticks, but not on phones", async ({
   await expect.poll(face, { timeout: 3000 }).not.toBe(before);
   const now = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit" }).format(new Date());
   await expect(clock).toHaveAttribute("aria-label", new RegExp(`, ${now}:\\d\\d$`));
+  expect(errors).toEqual([]);
 });
 
 test("every brand logo loads, and is read out once", async ({ page }) => {
