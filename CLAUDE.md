@@ -23,7 +23,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Work tiles follow the SLAPS hierarchy: brand name big, film title small (75% white) above it, both bottom-left over the thumbnail on a bottom-up scrim. Nothing under the tile. Full-width tiles on phones.
 - Home slides too: client name biggest, film title smaller below it, then "Director <name>" as a label.
 - Missing pictures (Fred, 22 Dec): never borrow a still from another project. If a film has no picture yet, show "Image missing".
-- Film pictures and clips go in only once Fred has loaded the right files (Fred, 22 Dec). In so far: Autotrader, Focusrite and Amazon (23 Dec). The repo is public and its history keeps everything.
+- Film pictures and clips go in only once Fred has loaded the right files (Fred, 22 Dec). In so far: Autotrader, Focusrite and Amazon (23 Dec), Vote Wales (26 Dec). The repo is public and its history keeps everything.
 - Stills Fred grabs on his Mac come out lighter than the film (macOS lifts video). Correct them back to the film's own values, or the picture jumps when the clip fades in.
 - Header and the bottom line on the films (details and arrow): white text with `mix-blend-mode: difference`, as SLAPS does (Fred, 22 Dec).
 - Menu icon (Fred, 22 Dec): three fine lines, 2px / 1px / 2px, the middle one thinnest.
@@ -41,7 +41,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - No Inter, Roboto, Geist or Poppins. No box-shadows, glassmorphism or backdrop blur, except the message bubbles over the headshot (Fred, 22 Dec).
 - No gradients, except black-to-transparent readability scrims behind titles on video and thumbnails (Fred, 21 Dec).
 - No new npm packages without Fred's OK. List the package and its reason in the PR.
-- No GIFs. Hover clips are MP4 (720p, about 2.5 Mbps, under 2 MB). Every clip also gets a smaller HEVC copy beside it, `name.hevc.mp4`, at the same quality (compare SSIM); browsers that can't play it take the plain one. A home film's Work tile plays its home loop, not a clip of its own, so it only downloads once (Fred, 26 Dec). Stills are under 300 KB.
+- No GIFs. Hover clips are MP4 (720p, about 2.5 Mbps, under 2 MB). Shorten one if loading needs it, but always end it before the cut to another scene (Fred, 26 Dec). Every clip also gets a smaller HEVC copy beside it, `name.hevc.mp4`, at the same quality (compare SSIM); browsers that can't play it take the plain one. A home film's Work tile plays its home loop, not a clip of its own, so it only downloads once (Fred, 26 Dec). Stills are under 300 KB.
 - No secrets in code or chat. `.env*` files are never committed or read.
 - No project detail pages. Clicking a work tile opens the Vimeo player in an overlay.
 - No uniform "card grid with icon + heading + blurb" sections. No centring everything.
@@ -52,7 +52,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Home progress bar (Fred, 22 Dec): short and vertical on the left margin, 160px, centred between the bottom of Fred's name and the top of the title. The director name on the right edge shares its centre line.
 - Home details: one line of small caps, bottom right (Fred, 22 Dec), flush with the right margin and on the film title's baseline: "UK · 23:54 · 4°C" then the red dot and "Making Cool Sh*t at Storm + Shelter" (no GMT, no labels); two lines on tablet, none on phones. Down arrow, in the middle; on phones it sits on the right margin, clear of the titles. Name and title are not scrambled (Fred, 21 Dec). The director name slides in from the right edge (Fred, 22 Dec).
 - Menu: big WORK / ABOUT / CONTACT overlay. Playground is hidden for now (Fred, 22 Dec).
-- Work: a wall of hover clips. Click opens Vimeo. The three home films come first, in the home page's order (23 Dec).
+- Work: a wall of hover clips. Click opens the film in our own player over the page: Vimeo streams it with its controls off, and ours are the usual play, sound and full screen icons in square 2px lines, plus one thin progress line (Fred, 26 Dec: no Vimeo logo, designed to fit our UI). The still covers Vimeo until the film moves and again at the end. The three home films come first, in the home page's order (23 Dec).
 - About: a copy of the old site's About cards (square corners), minus the 2011 IT certificates and the Tools card (Fred, 21 Dec), and the "Let's Work Together" button under the roles (Fred, 22 Dec), plus clients and testimonials. Roles light up under the mouse like the awards. Where the company has a site, the title and location go and the row reads only years, company, "Visit site" (Fred, 22 Dec).
 
 ## Commands
