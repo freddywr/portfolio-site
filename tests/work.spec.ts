@@ -114,3 +114,14 @@ test("a clip fades in over its still the way SLAPS does it, on the films and the
     expect(fade).toEqual({ before: "0", others: 0, duration: 400, easing: "ease-in", after: "1" });
   }
 });
+
+test("clips are ready before the mouse arrives, and never fetched on touch screens", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const ready = () => page.evaluate(() => [...document.querySelectorAll<HTMLVideoElement>(".tile video")].map((v) => v.readyState > 0));
+  expect((await ready()).some(Boolean)).toBe(false);
+  await page.locator("#work").scrollIntoViewIfNeeded();
+  if (isMobile) {
+    await page.waitForTimeout(1000);
+    expect((await ready()).some(Boolean)).toBe(false);
+  } else await expect.poll(async () => (await ready()).every(Boolean)).toBe(true);
+});

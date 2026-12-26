@@ -1,22 +1,25 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { vimeoPlayer } from "@/content/vimeo";
 import type { Project } from "@/content/work";
+import { ClipSources } from "./Clip";
 
 /** Every film as a wall of pictures. A click opens the film in Vimeo's player, over the page. */
 export function WorkWall({ projects }: { projects: Project[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [playing, setPlaying] = useState<Project | null>(null);
   const close = () => dialog.current?.close();
+  const wall = useRef<HTMLUListElement>(null);
+  useEffect(() => (wall.current ? readyClips(wall.current) : undefined), []);
 
   return (
     <section className="work" id="work" aria-labelledby="work-title">
       <h2 className="sr" id="work-title">
         Work
       </h2>
-      <ul className="wall">
+      <ul className="wall" ref={wall}>
         {projects.map((project) => (
           <li key={project.slug}>
             <Tile
@@ -61,7 +64,11 @@ function Tile({ project, onPlay }: { project: Project; onPlay: () => void }) {
       ) : (
         <span className="miss label">Image missing</span>
       )}
-      {project.clip && <video src={project.clip} muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} />}
+      {project.clip && (
+        <video muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1}>
+          <ClipSources src={project.clip} />
+        </video>
+      )}
       <span className="names">
         <span className="display film-title" data-ink>
           {project.title}
@@ -85,9 +92,28 @@ function Tile({ project, onPlay }: { project: Project; onPlay: () => void }) {
 }
 
 /** Clips only download and play for a mouse, and never with reduced motion or data saver on. */
-function playClip({ currentTarget, pointerType }: PointerEvent<HTMLElement>) {
+function clipsAllowed() {
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-  if (pointerType !== "mouse" || saveData || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  return !saveData && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+/** Fetches the opening of each clip as its tile comes near the screen, so it is ready when the mouse arrives. */
+function readyClips(wall: HTMLElement) {
+  if (!matchMedia("(hover: hover)").matches || !clipsAllowed()) return;
+  const near = new IntersectionObserver(
+    (tiles) => {
+      for (const { isIntersecting, target } of tiles) {
+        if (!isIntersecting) continue;
+        (target as HTMLVideoElement).preload = "metadata";
+        near.unobserve(target);
+      }
+    },
+    { rootMargin: "50% 0px" },
+  );
+  for (const clip of wall.querySelectorAll("video")) near.observe(clip);
+  return () => near.disconnect();
+}
+function playClip({ currentTarget, pointerType }: PointerEvent<HTMLElement>) {
+  if (pointerType !== "mouse" || !clipsAllowed()) return;
   const clip = currentTarget.querySelector("video");
   clip?.play().then(() => clip.classList.add("playing"), () => {});
 }

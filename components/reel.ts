@@ -4,16 +4,17 @@
  * - Films are sticky screens, so the next one pushes up over the last.
  * - A film taller than the screen starts at its top. The rest of its picture scrolls through before the next film arrives.
  * - Any scroll, swipe or arrow key on a film moves exactly one film. You never land halfway.
- * - After 6 seconds the page glides on by itself. It stops at the last film, and from there scrolling is normal.
+ * - After 6 seconds, or the film's own `hold`, the page glides on by itself. It stops at the last film, and from there scrolling is normal.
  * - Only the film on screen plays. The next loop downloads quietly behind it.
  * - With reduced motion nothing glides or plays. With data saver on, the stills stay.
  *
  * Returns a function that undoes everything, for when the page is left.
  */
 
-const HOLD = 6000; // keep in step with the bar's animation in globals.css
+import { loadClip } from "./Clip";
 
-export function startReel(reel: HTMLElement): () => void {
+/** `holds` is how long each film stays, in seconds. */
+export function startReel(reel: HTMLElement, holds: number[]): () => void {
   const films = [...reel.querySelectorAll<HTMLElement>(".film")];
   const bars = [...reel.querySelectorAll<HTMLElement>(".bar i")];
   const hud = reel.querySelector<HTMLElement>(".hud");
@@ -25,7 +26,6 @@ export function startReel(reel: HTMLElement): () => void {
   const lastIndex = films.length - 1;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ?? false;
-  const phone = matchMedia("(max-width:600px)").matches;
   const videos = films.map((film) => film.querySelector("video"));
   const frames = films.map((film) => film.querySelector<HTMLElement>(".frame"));
   const rests = [...reel.querySelectorAll<HTMLElement>(".film-rest")];
@@ -66,24 +66,25 @@ export function startReel(reel: HTMLElement): () => void {
   };
 
   // ---- video -------------------------------------------------------------------------------------
-  const load = (video: HTMLVideoElement | null | undefined) => {
-    if (!video || video.src) return;
-    video.src = (phone && video.dataset.srcPhone) || video.dataset.src || "";
-    video.preload = "auto";
-    video.muted = true;
-  };
   const playCurrent = () => {
     if (reduced || saveData) return;
     const hidden = document.hidden || pastFilms;
     videos.forEach((video, i) => {
       if (!video) return;
       if (i !== current || hidden) return video.pause();
-      load(video);
+      loadClip(video);
       // "playing" fades the loop in only once it is really playing, so the still covers a slow connection.
-      if (video.paused) video.play().then(() => video.classList.add("playing"), () => {});
+      // It can be refused (an iPhone in Low Power Mode does that): onTouch below asks again.
+      video.play().then(() => video.classList.add("playing"), () => {});
     });
-    if (document.readyState === "complete") load(videos[current + 1]);
+    if (document.readyState === "complete") loadClip(videos[current + 1]);
   };
+
+  if (saveData) {
+    // The opening film started from the page itself. Drop it: the still stays.
+    videos[0]?.replaceChildren();
+    videos[0]?.load();
+  }
 
   // ---- which film is showing ---------------------------------------------------------------------
   const show = (index: number) => {
@@ -106,7 +107,7 @@ export function startReel(reel: HTMLElement): () => void {
     playCurrent();
   };
 
-  const hold = (ms = HOLD) => {
+  const hold = (ms = (holds[current] ?? 6) * 1000) => {
     clearTimeout(holdTimer);
     if (!reduced && current < lastIndex) holdTimer = window.setTimeout(advance, ms);
   };
@@ -265,6 +266,12 @@ export function startReel(reel: HTMLElement): () => void {
   addEventListener("scroll", onScroll, { passive: true, signal });
   addEventListener("resize", onResize, { signal });
   addEventListener("load", playCurrent, { signal });
+  addEventListener("pageshow", playCurrent, { signal }); // coming back with the browser's back button
+  // A browser that won't start films by itself usually will once the visitor touches the page.
+  const onTouch = () => {
+    if (videos[current]?.paused) playCurrent();
+  };
+  for (const type of ["touchend", "click", "keydown"]) addEventListener(type, onTouch, { passive: true, signal });
   document.addEventListener("visibilitychange", playCurrent, { signal });
   hint.addEventListener("click", onHint, { signal });
   void document.fonts.ready.then(measure);
