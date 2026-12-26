@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { homeFilms } from "../content/films";
+import { site } from "../content/site";
 import { filmName, work } from "../content/work";
 
 const first = work.find((project) => project.vimeo && project.still)!;
@@ -177,7 +178,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1000, 700], 
         left: play!.left, right: innerWidth - full!.right,
         overlap: Math.max(name!.bottom - screen!.top, screen!.bottom - play!.top),
         crossGap: cross!.left - Math.max(...[...document.querySelectorAll(".film-name span")].map((s) => s.getBoundingClientRect().right)),
-        tall: innerHeight - full!.bottom, screen: screen!.height, gap: play!.top - screen!.bottom,
+        tall: innerHeight - Math.max(full!.bottom, ...[...document.querySelectorAll(".creds p")].map((line) => line.getBoundingClientRect().bottom)), screen: screen!.height, gap: play!.top - screen!.bottom,
       };
     });
     expect(Math.abs(m.left - m.margin)).toBeLessThan(1);
@@ -189,6 +190,17 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1000, 700], 
     else expect(m.screen).toBeGreaterThan(height * 0.55);
   });
 }
+
+test("the director and Fred's own role show under the film, and step aside in full screen", async ({ page }) => {
+  const { player, button } = await open(page);
+  await expect(button("Pause")).toBeVisible();
+  const lines = player.locator(".creds p");
+  await expect(lines).toHaveText([`Director ${first.director}`, `${first.role} ${site.name}`]);
+  const film = (await player.locator(".screen").boundingBox())!;
+  for (const line of await lines.all()) expect((await line.boundingBox())!.y).toBeGreaterThanOrEqual(film.y + film.height);
+  await button("Full screen").click();
+  await expect(lines.first()).toBeHidden();
+});
 
 test("a square film fills the width of an upright phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

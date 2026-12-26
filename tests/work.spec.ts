@@ -1,15 +1,16 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { vimeoPlayer } from "../content/vimeo";
-import { work } from "../content/work";
+import { types, work } from "../content/work";
+import { goTo, ink } from "./helpers";
 
-test("the menu goes to the Work wall, which shows every film", async ({ page }) => {
+test("the header goes to the Work wall, which shows every film", async ({ page, isMobile }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "Work" }).click();
+  await goTo(page, "Work", isMobile);
   const tiles = page.locator(".tile");
   await expect(tiles).toHaveCount(work.length);
   await expect(tiles.first()).toBeInViewport();
+  await expect.poll(async () => Math.round((await ink(page, ".filter-btn")).top - (await page.evaluate(() => scrollY)))).toBeGreaterThanOrEqual(71); // FILTER lands just under the header
   for (const [i, { title, client }] of work.entries()) await expect(tiles.nth(i)).toContainText([title, client].filter(Boolean).join(" "));
   await expect(page.locator(".work").getByText("Image missing")).toHaveCount(work.filter((project) => !project.still).length);
 });
@@ -30,16 +31,19 @@ test("Vimeo links are turned into player links", () => {
   expect(() => vimeoPlayer("https://notvimeo.com/123456")).toThrow();
 });
 
-test("the arrow on the last film carries on to the Work wall", async ({ page }) => {
+/** How far the page is from where the arrow leaves it: the strip under the films in the middle of the screen. */
+const fromStrip = (page: Page) => page.locator(".here").evaluate((strip) => Math.abs(strip.getBoundingClientRect().top - parseFloat(getComputedStyle(strip).scrollMarginTop)));
+
+test("the arrow on the last film carries on to the strip below", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".bar i").first()).toHaveClass(/on|done/);
   await page.locator(".film").last().evaluate((film) => scrollTo(0, (film as HTMLElement).offsetHeight * 2));
   await expect(page.locator(".film").last()).toHaveClass(/on/);
   await page.getByRole("button", { name: "Next", exact: true }).press("Enter"); // it never stops nudging, so a click would wait forever
-  await expect.poll(() => page.locator(".tile").first().evaluate((tile) => Math.round(tile.getBoundingClientRect().top))).toBe(72);
+  await expect.poll(() => fromStrip(page)).toBeLessThanOrEqual(1);
 });
 
-test("the arrow still reaches the Work wall when the page stalls on the way", async ({ page }) => {
+test("the arrow still reaches the strip when the page stalls on the way", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".bar i").first()).toHaveClass(/on|done/);
   // Pressed just short of the last film's resting place, on a computer that freezes for a moment.
@@ -53,9 +57,9 @@ test("the arrow still reaches the Work wall when the page stalls on the way", as
     });
     document.querySelector<HTMLElement>(".hint")!.click();
   });
-  await expect.poll(() => page.locator(".tile").first().evaluate((tile) => Math.round(tile.getBoundingClientRect().top))).toBe(72);
+  await expect.poll(() => fromStrip(page)).toBeLessThanOrEqual(1);
   await page.waitForTimeout(600); // and it stays there
-  expect(await page.locator(".tile").first().evaluate((tile) => Math.round(tile.getBoundingClientRect().top))).toBe(72);
+  expect(await fromStrip(page)).toBeLessThanOrEqual(1);
 });
 
 for (const theme of ["dark", "light"] as const) {
@@ -146,3 +150,46 @@ test("a home film's Work tile plays the same file as the home page", async ({ pa
   expect(home).not.toContain(undefined);
   expect((await files(".tile video")).slice(0, 3)).toEqual(home);
 });
+
+test("the filter shows one type at a time, and closing it brings everything back", async ({ page }) => {
+  await page.goto("/#work");
+  const button = page.getByRole("button", { name: "Filter" });
+  const list = page.getByRole("group", { name: "Show" });
+  const shown = () => page.locator(".wall li:visible .tile").evaluateAll((tiles) => tiles.map((tile) => tile.querySelector(".brand")!.textContent));
+  await expect(list.getByRole("button", { name: "All" })).toBeHidden();
+  await button.press("Enter");
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  for (const type of types) {
+    const films = work.filter(({ tags }) => tags.includes(type));
+    expect(films.length, type).toBeGreaterThan(0); // never an empty wall
+    const choice = list.getByRole("button", { name: `${type} ${films.length}`, exact: true });
+    await choice.click();
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+    expect(await shown()).toEqual(films.map(({ client }) => client));
+  }
+  // Tiles that glide end up exactly on the grid.
+  await expect.poll(() => page.locator(".wall li:visible").evaluateAll((tiles) => tiles.filter((tile) => tile.getAnimations().length).length)).toBe(0);
+  const { violations } = await new AxeBuilder({ page }).include(".filter").analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  expect(await shown()).toHaveLength(work.length);
+});
+
+for (const width of [320, 390, 820, 1100, 1440]) {
+  test(`the open filter lines up with the wall and stays on the page at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/#work");
+    await page.getByRole("button", { name: "Filter" }).press("Enter");
+    await page.waitForTimeout(500);
+    const found = await page.evaluate(() => {
+      const box = (el: Element) => el.getBoundingClientRect();
+      const tiles = [...document.querySelectorAll(".tile")].map(box);
+      const choices = [...document.querySelectorAll(".filter-list button")].map(box);
+      return { column: tiles.some((tile) => Math.abs(tile.left - choices[0]!.left) <= 1), over: Math.max(...choices.map((c) => c.right)) - innerWidth, above: tiles[0]!.top - Math.max(...choices.map((c) => c.bottom)) };
+    });
+    expect(found.column).toBe(true);
+    expect(found.over).toBeLessThan(0);
+    expect(found.above).toBeGreaterThanOrEqual(8);
+  });
+}
