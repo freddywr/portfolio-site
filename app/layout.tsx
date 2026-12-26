@@ -3,7 +3,9 @@ import localFont from "next/font/local";
 import { Footer } from "@/components/Footer";
 import { Grain } from "@/components/Grain";
 import { Header } from "@/components/Header";
+import { Index } from "@/components/Index";
 import { InkAlign } from "@/components/InkAlign";
+import { PlayerProvider } from "@/components/Player";
 import { site } from "@/content/site";
 import "./globals.css";
 
@@ -38,9 +40,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <Grain />
-        <Header />
-        {children}
-        <Footer />
+        <PlayerProvider>
+          <Header />
+          {children}
+          <Footer />
+          <Index />
+        </PlayerProvider>
         <InkAlign />
       </body>
     </html>

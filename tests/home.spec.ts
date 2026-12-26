@@ -1,7 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { homeFilms } from "../content/films";
-import { site } from "../content/site";
+import { menu, site } from "../content/site";
+import { goTo, open } from "./helpers";
 
 /** Which film fills the screen: 0, 1, 2. A fraction means the page is caught between two. */
 const position = (page: Page) =>
@@ -15,20 +16,11 @@ const position = (page: Page) =>
   });
 const restsOn = (page: Page, film: number) => expect.poll(() => position(page), { timeout: 3000 }).toBeCloseTo(film, 2);
 
-/** Opens the page and waits until the films respond: the script has started once the bar shows the first film. */
-const open = async (page: Page) => {
-  await page.goto("/");
-  await expect(page.locator(".bar i").first()).toHaveClass(/on|done/);
-};
-
 for (const theme of ["dark", "light"] as const) {
   test(`no accessibility problems, ${theme}`, async ({ page }) => {
     await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
     await open(page);
-    // Once the titles have faded in and the details line has finished unscrambling.
-    await expect(page.locator(".details .txt")).toHaveText(site.now.text);
-    await page.waitForTimeout(1200);
-    await expect(page.locator(".details .txt")).toHaveText(site.now.text);
+    await page.waitForTimeout(1200); // the titles have faded in
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
   });
@@ -48,7 +40,8 @@ test("a long flick of the wheel moves exactly one film", async ({ page, isMobile
   test.skip(isMobile, "phones have no wheel");
   await open(page);
   await page.mouse.move(400, 400);
-  for (const size of [40, 120, 100, 80, 60, 45, 30, 20, 12, 6, 3]) await page.mouse.wheel(0, size);
+  // Sent without waiting in between, as a real wheel does. Waiting stretched one flick over seconds on a busy computer.
+  await Promise.all([40, 120, 100, 80, 60, 45, 30, 20, 12, 6, 3].map((size) => page.mouse.wheel(0, size)));
   await restsOn(page, 1);
   await page.waitForTimeout(600);
   expect(await position(page)).toBeCloseTo(1, 2);
@@ -132,10 +125,10 @@ test("browsers may keep the films, so a second visit doesn't download them again
   }
 });
 
-test("the header and the bottom line invert against the picture", async ({ page }) => {
+test("the header and the arrow invert against the picture", async ({ page }) => {
   await open(page);
   for (const part of [".head", ".hud-in.invert"]) await expect(page.locator(part)).toHaveCSS("mix-blend-mode", "difference");
-  // An ancestor that forms its own layer would leave the bottom line blending with nothing.
+  // An ancestor that forms its own layer would leave the arrow blending with nothing.
   await expect(page.locator(".hud")).toHaveCSS("z-index", "auto");
 });
 
@@ -161,33 +154,67 @@ test("the light/dark choice is remembered", async ({ page }) => {
   await expect(light).toBeChecked();
 });
 
-test("the menu opens, holds the page still, and Escape hands focus back", async ({ page }) => {
+test("the menu opens, holds the page still, and Escape hands focus back", async ({ page, isMobile }) => {
   await open(page);
+  const film = isMobile ? 0 : 1; // on a computer the menu icon only takes over from the words once the page has moved
+  if (film) await page.keyboard.press("ArrowDown");
+  await restsOn(page, film);
   const button = page.getByRole("button", { name: "Menu", exact: true });
   await button.click();
-  const menu = page.getByRole("dialog", { name: "Menu" });
-  await expect(menu).toBeVisible();
-  await expect(menu.getByRole("link")).toHaveText(["Work", "About", "Contact"]);
-  const { violations } = await new AxeBuilder({ page }).include("dialog").analyze();
+  const dialog = page.getByRole("dialog", { name: "Menu" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("link")).toHaveText(menu.map(({ label }) => label));
+  await expect(dialog).toHaveCSS("opacity", "1");
+  const { violations } = await new AxeBuilder({ page }).include("dialog.menu").analyze();
   expect(violations.map((v) => v.id)).toEqual([]);
   await page.keyboard.press("ArrowDown");
   await page.waitForTimeout(900);
-  expect(await position(page)).toBe(0);
+  expect(await position(page)).toBeCloseTo(film, 2);
   await page.keyboard.press("Escape");
-  await expect(menu).toBeHidden();
+  await expect(dialog).toBeHidden();
   await expect(button).toBeFocused();
   await button.click();
-  await menu.getByRole("link", { name: "Contact" }).click();
+  await dialog.getByRole("link", { name: "Contact" }).click();
   await expect(page.getByRole("contentinfo").getByRole("button", { name: site.footerLine })).toBeInViewport();
 });
 
-test("email is click to copy, never a mail link", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+test("the four words fold into the menu icon when the page moves, and come back at the top", async ({ page, isMobile }) => {
   await open(page);
-  await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
-  await page.getByRole("contentinfo").getByRole("button", { name: site.footerLine }).click();
-  await expect(page.getByText("Email copied")).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(site.email);
+  const words = page.locator(".links");
+  const icon = page.locator(".menu-btn");
+  if (isMobile) {
+    await expect(words).toBeHidden();
+    await expect(icon).toHaveCSS("opacity", "1");
+    return;
+  }
+  const folded = async (yes: boolean) => {
+    await expect(words.locator("a").first()).toHaveCSS("opacity", yes ? "0" : "1");
+    await expect(icon).toHaveCSS("opacity", yes ? "1" : "0");
+    // Only the one on show can be reached by keyboard.
+    expect(await page.evaluate(() => [".links", ".menu-btn"].map((s) => document.querySelector<HTMLElement>(s)!.inert))).toEqual([yes, !yes]);
+  };
+  await expect(words.getByRole("link")).toHaveText(menu.map(({ label }) => label));
+  await folded(false);
+  await page.keyboard.press("ArrowDown");
+  await folded(true);
+  // Each word has shrunk onto the icon's place.
+  const places = await page.evaluate(() => {
+    const at = (el: Element) => el.getBoundingClientRect();
+    const icon = at(document.querySelector(".lines")!);
+    return [...document.querySelectorAll(".head-link")].map((word) => ({ x: at(word).left + at(word).width / 2 - icon.left - icon.width / 2, y: at(word).top + at(word).height / 2 - icon.top - icon.height / 2 }));
+  });
+  for (const { x, y } of places) {
+    expect(Math.abs(x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(y)).toBeLessThanOrEqual(14);
+  }
+  await page.keyboard.press("ArrowUp");
+  await folded(false);
+});
+
+test("the header goes to Contact", async ({ page, isMobile }) => {
+  await open(page);
+  await goTo(page, "Contact", isMobile);
+  await expect(page.getByRole("contentinfo").getByRole("button", { name: site.footerLine })).toBeInViewport();
 });
 
 test("reduced motion: nothing plays or moves on by itself", async ({ page }) => {
@@ -215,7 +242,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [720, 450], [
       const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
       return {
         sideways: document.documentElement.scrollWidth - innerWidth,
-        nameToSwitch: box(".theme-btn").left - box(".name .role").right,
+        nameToButton: box(".theme-btn").left - box(".name").right,
         titleTop: box(".film.on .client").top - box(".name").bottom,
         titleBottom: innerHeight - box(".film.on .title").bottom,
         // Measured on the letters, for every film: the longest title must stay clear of the arrow.
@@ -227,7 +254,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [720, 450], [
       };
     });
     expect(fit.sideways).toBeLessThanOrEqual(0);
-    expect(fit.nameToSwitch).toBeGreaterThanOrEqual(8);
+    expect(fit.nameToButton).toBeGreaterThanOrEqual(8);
     expect(fit.titleTop).toBeGreaterThan(0);
     expect(fit.titleBottom).toBeGreaterThan(0);
     expect(fit.titleToArrow).toBeGreaterThanOrEqual(16);

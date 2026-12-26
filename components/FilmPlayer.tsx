@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Keyb
 import { alignInk } from "@/components/InkAlign";
 import { PlayerIcon } from "@/components/PlayerIcons";
 import { useVimeo } from "@/components/useVimeo";
+import { site } from "@/content/site";
 import { vimeoPlayer } from "@/content/vimeo";
 import { filmName, type Project } from "@/content/work";
 
@@ -127,6 +128,16 @@ export function FilmPlayer({ project, link, tileSizes, open, onClose }: Props) {
           </button>
         </div>
       )}
+      <div className="creds">
+        {project.director && (
+          <p>
+            <span className="k">Director</span> {project.director}
+          </p>
+        )}
+        <p>
+          <span className="k">{project.role}</span> {site.name}
+        </p>
+      </div>
     </div>
   );
 }
