@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { brands, site } from "../content/site";
-import { ink, jumpTo } from "./helpers";
+import { ink, jumpTo, lateReports } from "./helpers";
 
 for (const theme of ["dark", "light"] as const) {
   for (const width of [320, 390, 1000, 1440]) {
@@ -85,6 +85,17 @@ for (const width of [320, 390, 1000, 1440, 2560]) {
     expect(Math.abs(found.east - -3.18)).toBeLessThanOrEqual(found.lamp); // degrees east: within a lamp of Cardiff
   });
 }
+
+test("the strip draws and the clock ticks on a computer too busy to keep up with the scroll", async ({ page, isMobile }) => {
+  await lateReports(page);
+  await page.goto("/");
+  await jumpTo(page, ".here", 200);
+  await expect(page.locator(".here")).toHaveAttribute("data-lit");
+  if (isMobile) return; // phones have no clock
+  const face = () => page.locator(".here .clock").evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  const before = await face();
+  await expect.poll(async () => (await face()) === before, { timeout: 3000 }).toBe(false);
+});
 
 test("every brand logo loads, and is read out once", async ({ page }) => {
   await page.goto("/");

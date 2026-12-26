@@ -124,8 +124,8 @@ function drawStrip(strip: HTMLElement) {
   };
 
   const near = new IntersectionObserver(
-    ([entry]) => {
-      if (!entry?.isIntersecting) return;
+    (entries) => {
+      if (!entries.at(-1)?.isIntersecting) return; // the last one: a busy page gets several at once
       near.disconnect();
       const [figures] = getComputedStyle(clock.canvas).fontFamily.split(","); // without the stand-in fonts: a missing one would count as a failure
       void Promise.all([loadWorld("/strip/world.png"), document.fonts.load(`44px ${figures}`)]).then(([loaded]) => {
@@ -138,8 +138,8 @@ function drawStrip(strip: HTMLElement) {
   );
   near.observe(strip);
   // The clock rests while nobody can see it.
-  const seen = new IntersectionObserver(([entry]) => {
-    onScreen = entry?.isIntersecting ?? false;
+  const seen = new IntersectionObserver((entries) => {
+    onScreen = entries.at(-1)?.isIntersecting ?? false;
     clearTimeout(timer);
     if (onScreen) beat();
   });
