@@ -6,14 +6,14 @@ import { site } from "../content/site";
 const strips = [".climber.one ul", ".climber.two ul", ".strip"];
 const rate = (page: Page, strip: string) => page.locator(strip).evaluate((el) => el.getAnimations()[0]?.playbackRate ?? 0);
 
-test("the menu goes to About, which holds the CV, the current job, clients and testimonials", async ({ page }) => {
+test("the menu goes to About, which holds the current job, clients and testimonials", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "About" }).click();
   const section = page.locator(".about");
   await expect(section.locator(".c-intro")).toBeInViewport();
   await expect(section.getByText(about.intro)).toBeVisible();
-  await expect(section.getByRole("link", { name: "Download CV" })).toHaveAttribute("href", site.links.cv);
+  await expect(section.getByRole("link", { name: "LinkedIn" })).toHaveAttribute("href", site.links.linkedin);
   await expect(section.locator(".row.now")).toHaveCount(1);
   await expect(section.locator(".row.now")).toContainText(experience[0]!.title);
   for (const { name } of clients) await expect(section.locator(".c-clients").getByAltText(name, { exact: true })).toBeAttached();

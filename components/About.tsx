@@ -17,12 +17,6 @@ export function About() {
         <div className="card c-intro">
           <p>{about.intro}</p>
           <div className="btns">
-            <a className="btn" href={site.links.cv} target="_blank" rel="noopener">
-              <svg viewBox="0 0 12 12" aria-hidden="true">
-                <path d="M6 1.5v6M3.2 5 6 7.8 8.8 5M2 10.5h8" fill="none" stroke="currentColor" strokeWidth="1.3" />
-              </svg>
-              Download CV
-            </a>
             <a className="btn" href={site.links.linkedin} target="_blank" rel="noopener">
               LinkedIn
             </a>

@@ -13,8 +13,6 @@ export const site = {
   links: {
     linkedin: "https://www.linkedin.com/in/fred-raistrick-89b632158",
     instagram: "https://www.instagram.com/freddyraistrick/",
-    // Hosted by Framer: move the file into this site before the Framer plan is cancelled.
-    cv: "https://framerusercontent.com/assets/QzeBTe9WVCa2taoNtOxe4VC5Pks.pdf",
   },
 };
 

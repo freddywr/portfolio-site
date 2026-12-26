@@ -2,7 +2,7 @@ import { site } from "@/content/site";
 import { CopyEmail } from "./CopyEmail";
 
 export function Footer() {
-  const { linkedin, instagram, cv } = site.links;
+  const { linkedin, instagram } = site.links;
   return (
     <footer className="foot" id="contact">
       <CopyEmail className="display big" email={site.email} label={site.footerLine} done="Email copied" ink />
@@ -14,9 +14,6 @@ export function Footer() {
           </a>
           <a className="link" href={instagram} target="_blank" rel="noopener">
             Instagram
-          </a>
-          <a className="link" href={cv} target="_blank" rel="noopener">
-            Download CV
           </a>
         </nav>
         <span className="label">

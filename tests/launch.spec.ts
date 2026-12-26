@@ -32,3 +32,9 @@ test("links to the old site's pages still arrive somewhere", async ({ request })
     expect(response.headers().location).toBe(to);
   }
 });
+
+test("nothing on the page depends on the old Framer site, and there is no CV link (Fred, 26 Dec)", async ({ page, request }) => {
+  expect(await (await request.get("/")).text()).not.toContain("framer");
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /\bCV\b/ })).toHaveCount(0);
+});
