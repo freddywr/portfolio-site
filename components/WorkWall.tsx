@@ -1,28 +1,42 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, type MouseEvent, type PointerEvent } from "react";
-import type { Project } from "@/content/work";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { types, type FilmType, type Project } from "@/content/work";
 import { ClipSources } from "./Clip";
 import { usePlayer, warmUp } from "./Player";
 
-const TILE_SIZES = "(max-width:600px) 100vw, (max-width:1000px) 50vw, 33vw";
+export const TILE_SIZES = "(max-width:600px) 100vw, (max-width:1000px) 50vw, 33vw";
 
-/** Every film as a wall of pictures. A click opens the film in our player, over the page. */
+/** Every film as a wall of pictures, with a filter above it. A click opens the film in our player, over the page. */
 export function WorkWall({ projects }: { projects: Project[] }) {
   const player = usePlayer();
   const resting = useRef(0);
   const wall = useRef<HTMLUListElement>(null);
+  /** Where each tile stood before the filter changed. */
+  const before = useRef<Map<Element, DOMRect>>(undefined);
+  const [type, setType] = useState<FilmType>();
   useEffect(() => (wall.current ? readyClips(wall.current) : undefined), []);
+  useLayoutEffect(() => {
+    if (wall.current && before.current) moveTiles(wall.current, before.current);
+    before.current = undefined;
+  }, [type]);
+
+  const shows = (project: Project, wanted = type) => !wanted || project.tags.includes(wanted);
+  const pick = (next?: FilmType) => {
+    before.current = new Map([...(wall.current?.children ?? [])].filter((tile) => !(tile as HTMLElement).hidden).map((tile) => [tile, tile.getBoundingClientRect()]));
+    setType(next);
+  };
 
   return (
     <section className="work" id="work" aria-labelledby="work-title">
       <h2 className="sr" id="work-title">
         Work
       </h2>
+      <Filter picked={type} count={(wanted) => projects.filter((project) => shows(project, wanted)).length} onPick={pick} />
       <ul className="wall" ref={wall}>
         {projects.map((project) => (
-          <li key={project.slug}>
+          <li key={project.slug} hidden={!shows(project)}>
             <Tile
               project={project}
               onRest={(there) => {
@@ -39,6 +53,49 @@ export function WorkWall({ projects }: { projects: Project[] }) {
       </ul>
     </section>
   );
+}
+
+/** FILTER +, which opens a row of film types. Closing it brings every film back. */
+function Filter({ picked, count, onPick }: { picked?: FilmType; count: (type?: FilmType) => number; onPick: (type?: FilmType) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="filter">
+      <button
+        className="filter-btn"
+        type="button"
+        aria-expanded={open}
+        aria-controls="filter-list"
+        onClick={() => {
+          if (open && picked) onPick();
+          setOpen(!open);
+        }}
+      >
+        <span data-ink>Filter</span>
+        <span className="plus" aria-hidden="true" />
+      </button>
+      <div className="filter-list" id="filter-list" role="group" aria-label="Show">
+        {[undefined, ...types].map((type) => (
+          <button type="button" key={type ?? "All"} aria-pressed={picked === type} onClick={() => onPick(type)}>
+            {type ?? "All"} <sup>{count(type)}</sup>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Tiles that stay glide to their new place, and new ones fade in. */
+function moveTiles(wall: HTMLElement, before: Map<Element, DOMRect>) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (const tile of wall.children) {
+    if ((tile as HTMLElement).hidden) continue;
+    const was = before.get(tile);
+    const now = tile.getBoundingClientRect();
+    tile.animate(was ? [{ transform: `translate(${was.left - now.left}px, ${was.top - now.top}px)` }, { transform: "none" }] : [{ opacity: 0 }, { opacity: 1 }], {
+      duration: 450,
+      easing: "cubic-bezier(0.22, 0.61, 0.36, 1)",
+    });
+  }
 }
 
 function Tile({ project, onPlay, onRest }: { project: Project; onPlay: () => void; onRest: (there: boolean) => void }) {

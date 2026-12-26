@@ -12,6 +12,7 @@
  */
 
 import { loadClip } from "./Clip";
+import { isRising } from "./pageTop";
 
 /** `holds` is how long each film stays, in seconds. */
 export function startReel(reel: HTMLElement, holds: number[]): { stop: () => void; wait: (waiting: boolean) => void } {
@@ -255,9 +256,10 @@ export function startReel(reel: HTMLElement, holds: number[]): { stop: () => voi
   };
 
   // If something else leaves the page between two films (dragging the scrollbar, say), glide to the nearest.
+  // The footer's arrow takes the page all the way up by itself (pageTop.ts), so that is left alone.
   const settle = () => {
     const pos = position();
-    if (!gliding && scrollY <= lastStop() + 2 && Math.abs(pos - Math.round(pos)) > 0.005) glideTo(Math.round(pos), 450);
+    if (!gliding && !isRising() && scrollY <= lastStop() + 2 && Math.abs(pos - Math.round(pos)) > 0.005) glideTo(Math.round(pos), 450);
   };
 
   const requestPaint = () => {

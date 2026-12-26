@@ -1,6 +1,5 @@
 import { site } from "@/content/site";
-import { Menu } from "./Menu";
-import { ThemeSwitch } from "./ThemeSwitch";
+import { Controls } from "./Controls";
 
 export function Header() {
   return (
@@ -8,10 +7,7 @@ export function Header() {
       <a className="name" href="#top" data-ink>
         {site.name} <span className="role">{site.role}</span>
       </a>
-      <div className="controls">
-        <ThemeSwitch />
-        <Menu />
-      </div>
+      <Controls />
     </header>
   );
 }
