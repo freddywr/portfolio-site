@@ -10,7 +10,7 @@ test("the menu goes to the Work wall, which shows every film", async ({ page }) 
   const tiles = page.locator(".tile");
   await expect(tiles).toHaveCount(work.length);
   await expect(tiles.first()).toBeInViewport();
-  for (const [i, { title, client }] of work.entries()) await expect(tiles.nth(i)).toContainText(`${title} ${client}`);
+  for (const [i, { title, client }] of work.entries()) await expect(tiles.nth(i)).toContainText([title, client].filter(Boolean).join(" "));
   await expect(page.locator(".work").getByText("Image missing")).toHaveCount(work.filter((project) => !project.still).length);
 });
 

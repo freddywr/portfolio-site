@@ -270,7 +270,7 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .film-name-title { color: rgba(242, 241, 238, 0.75); margin-left: 0.18em; }
 .stage .menu-close { z-index: 2; }
 .screen, .screen iframe, .poster, .glasspane { position: relative; width: 100%; height: 100%; border: 0; }
-.screen iframe { color-scheme: light; } /* Vimeo's page is a light one. In a dark page, browsers fill the space around the film with white. */
+.screen iframe { display: block; color-scheme: light; } /* Vimeo's page is a light one. In a dark page, browsers fill the space around the film with white. */
 .poster, .glasspane { position: absolute; inset: 0; }
 .poster { background: #000; transition: opacity 0.4s ease-in; }
 .poster.gone { opacity: 0; }
@@ -318,10 +318,10 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
   .c-sound { grid-area: sound; }
   .c-full { grid-area: full; }
 }
-/* Upright phones: the controls sit right under the film, not at the bottom of the screen (Fred, 26 Dec). 3:2 holds every film so far. */
+/* Upright phones: the controls sit right under the film, not at the bottom of the screen (Fred, 26 Dec). 3:2 holds every film but the square ones, which bring their own shape. */
 @media (max-width: 600px) and (orientation: portrait) {
   .stage:not(.full) { grid-template-rows: auto minmax(0, 1fr) auto auto minmax(0, 1fr); row-gap: 0; }
-  .stage:not(.full) .screen { grid-row: 3; height: auto; aspect-ratio: 3 / 2; }
+  .stage:not(.full) .screen { grid-row: 3; height: auto; aspect-ratio: var(--shape, 3 / 2); }
   .stage:not(.full) .controls-row { grid-row: 4; margin-bottom: 0; }
 }
 
