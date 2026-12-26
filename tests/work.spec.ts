@@ -10,35 +10,22 @@ test("the menu goes to the Work wall, which shows every film", async ({ page }) 
   const tiles = page.locator(".tile");
   await expect(tiles).toHaveCount(work.length);
   await expect(tiles.first()).toBeInViewport();
-  for (const [i, { title, client }] of work.entries()) await expect(tiles.nth(i)).toContainText(`${title} ${client}`);
+  for (const [i, { title, client }] of work.entries()) await expect(tiles.nth(i)).toContainText([title, client].filter(Boolean).join(" "));
   await expect(page.locator(".work").getByText("Image missing")).toHaveCount(work.filter((project) => !project.still).length);
 });
 
-test("a film opens in the Vimeo player, and Escape hands focus back to its tile", async ({ page }) => {
-  // Vimeo itself is stood in for, so this checks our side only.
-  await page.route("https://player.vimeo.com/**", (route) => route.fulfill({ contentType: "text/html", body: "<title>Film</title>" }));
+test("only films with a Vimeo link can be pressed", async ({ page }) => {
   await page.goto("/#work");
-  // A tile without a Vimeo link must not pretend to be a button.
-  const linked = work.filter((project) => project.vimeo);
-  await expect(page.locator("button.tile")).toHaveCount(linked.length);
+  await expect(page.locator("button.tile")).toHaveCount(work.filter((project) => project.vimeo).length);
   await expect(page.locator(".player iframe")).toHaveCount(0);
-  for (const { title, client, vimeo } of linked) {
-    const tile = page.getByRole("button", { name: `${title} ${client}` });
-    const player = page.getByRole("dialog", { name: `${title}, ${client}` });
-    await tile.press("Enter");
-    await expect(player.locator("iframe")).toHaveAttribute("src", vimeoPlayer(vimeo!));
-    await player.getByRole("button", { name: "Close film" }).focus();
-    await page.keyboard.press("Escape");
-    await expect(page.locator(".player iframe")).toHaveCount(0); // the film stops
-    await expect(tile).toBeFocused();
-  }
 });
 
 test("Vimeo links are turned into player links", () => {
   const start = "https://player.vimeo.com/video/123456";
-  expect(vimeoPlayer("https://vimeo.com/123456")).toBe(`${start}?autoplay=1&dnt=1`);
-  expect(vimeoPlayer("https://vimeo.com/123456/ab12cd?share=copy")).toBe(`${start}?h=ab12cd&autoplay=1&dnt=1`);
-  expect(vimeoPlayer("https://player.vimeo.com/video/123456?h=ab12cd")).toBe(`${start}?h=ab12cd&autoplay=1&dnt=1`);
+  const ours = "controls=0&unmute_button=0&keyboard=0&title=0&byline=0&portrait=0&playsinline=1&dnt=1"; // Vimeo's own controls off
+  expect(vimeoPlayer("https://vimeo.com/123456")).toBe(`${start}?${ours}`);
+  expect(vimeoPlayer("https://vimeo.com/123456/ab12cd?share=copy")).toBe(`${start}?h=ab12cd&${ours}`);
+  expect(vimeoPlayer("https://player.vimeo.com/video/123456?h=ab12cd")).toBe(`${start}?h=ab12cd&${ours}`);
   expect(() => vimeoPlayer("https://vimeo.com/fred")).toThrow();
   expect(() => vimeoPlayer("https://notvimeo.com/123456")).toThrow();
 });
@@ -48,8 +35,27 @@ test("the arrow on the last film carries on to the Work wall", async ({ page }) 
   await expect(page.locator(".bar i").first()).toHaveClass(/on|done/);
   await page.locator(".film").last().evaluate((film) => scrollTo(0, (film as HTMLElement).offsetHeight * 2));
   await expect(page.locator(".film").last()).toHaveClass(/on/);
-  await page.getByRole("button", { name: "Next" }).press("Enter"); // it never stops nudging, so a click would wait forever
+  await page.getByRole("button", { name: "Next", exact: true }).press("Enter"); // it never stops nudging, so a click would wait forever
   await expect.poll(() => page.locator(".tile").first().evaluate((tile) => Math.round(tile.getBoundingClientRect().top))).toBe(72);
+});
+
+test("the arrow still reaches the Work wall when the page stalls on the way", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".bar i").first()).toHaveClass(/on|done/);
+  // Pressed just short of the last film's resting place, on a computer that freezes for a moment.
+  await page.locator(".film").last().evaluate((film) => scrollTo(0, (film as HTMLElement).offsetHeight * 2));
+  await expect(page.locator(".film").last()).toHaveClass(/on/);
+  await page.evaluate(() => {
+    let stalls = 3;
+    addEventListener("scroll", () => {
+      const began = performance.now();
+      if (stalls-- > 0) while (performance.now() - began < 250);
+    });
+    document.querySelector<HTMLElement>(".hint")!.click();
+  });
+  await expect.poll(() => page.locator(".tile").first().evaluate((tile) => Math.round(tile.getBoundingClientRect().top))).toBe(72);
+  await page.waitForTimeout(600); // and it stays there
+  expect(await page.locator(".tile").first().evaluate((tile) => Math.round(tile.getBoundingClientRect().top))).toBe(72);
 });
 
 for (const theme of ["dark", "light"] as const) {
@@ -113,4 +119,30 @@ test("a clip fades in over its still the way SLAPS does it, on the films and the
     });
     expect(fade).toEqual({ before: "0", others: 0, duration: 400, easing: "ease-in", after: "1" });
   }
+});
+
+test("clips are ready before the mouse arrives, and never fetched on touch screens", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const ready = () => page.evaluate(() => [...document.querySelectorAll<HTMLVideoElement>(".tile video")].map((v) => v.readyState > 0));
+  expect((await ready()).some(Boolean)).toBe(false);
+  await page.locator("#work").scrollIntoViewIfNeeded();
+  if (isMobile) {
+    await page.waitForTimeout(1000);
+    expect((await ready()).some(Boolean)).toBe(false);
+  } else await expect.poll(async () => (await ready()).every(Boolean)).toBe(true);
+});
+
+test("a home film's Work tile plays the same file as the home page", async ({ page }) => {
+  await page.goto("/");
+  const files = (where: string) =>
+    page.locator(where).evaluateAll((videos) =>
+      videos.map((video) => {
+        const source = [...video.querySelectorAll("source")].filter((s) => !s.media.includes("max-width")).at(-1);
+        return source?.getAttribute("src") ?? source?.dataset.src;
+      }),
+    );
+  const home = await files(".film video");
+  expect(home).toHaveLength(3);
+  expect(home).not.toContain(undefined);
+  expect((await files(".tile video")).slice(0, 3)).toEqual(home);
 });

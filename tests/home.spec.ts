@@ -80,11 +80,49 @@ test("films move on by themselves and stop at the last", async ({ page }) => {
 
 test("only the film on screen plays, if we have its loop", async ({ page }) => {
   await open(page);
-  const playing = () => page.evaluate(() => [...document.querySelectorAll("video")].filter((v) => !v.paused).map((v) => v.dataset.src));
+  const playing = () => page.evaluate(() => [...document.querySelectorAll("video")].filter((v) => !v.paused).map((v) => new URL(v.currentSrc).pathname.replace(".hevc", "").replace("-phone", "")));
   for (const [i, film] of homeFilms.entries()) {
     if (i) await page.keyboard.press("ArrowDown");
     await restsOn(page, i);
     await expect.poll(playing).toEqual(film.loop ? [film.loop] : []);
+  }
+});
+
+test("the opening film starts from the page itself, before any script", async ({ browser, baseURL, isMobile, viewport }) => {
+  const context = await browser.newContext({ baseURL, isMobile, viewport, javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/");
+  await expect.poll(() => page.locator(".film video").first().evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
+  await context.close();
+});
+
+test("a phone that refuses to start films by itself starts them at the first touch", async ({ page }) => {
+  // What an iPhone does in Low Power Mode, as far as we know: play() is refused until the visitor touches the page.
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    let touched = false;
+    addEventListener("click", () => (touched = true), { capture: true });
+    HTMLMediaElement.prototype.play = function () {
+      if (touched) return play.call(this);
+      this.pause();
+      return Promise.reject(new DOMException("", "NotAllowedError"));
+    };
+  });
+  await open(page);
+  const film = page.locator(".film video").first();
+  await expect(film).not.toHaveClass(/playing/);
+  await page.locator(".film .titles").first().click();
+  await expect(film).toHaveClass(/playing/);
+});
+
+test("browsers may keep the films, so a second visit doesn't download them again", async ({ page, request }) => {
+  await open(page);
+  const files = await page.evaluate(() => [...document.querySelectorAll("video source")].map((s) => s.getAttribute("src") ?? s.getAttribute("data-src") ?? ""));
+  expect(files.length).toBeGreaterThan(0);
+  for (const file of files) {
+    const answer = await request.head(file);
+    expect(answer.status(), file).toBe(200);
+    expect(answer.headers()["cache-control"], file).toContain("immutable");
   }
 });
 
@@ -158,7 +196,7 @@ test("reduced motion: nothing plays or moves on by itself", async ({ page }) => 
   const videos = await page.evaluate(() => [...document.querySelectorAll("video")].map((v) => ({ paused: v.paused, arrived: v.readyState })));
   expect(videos.length).toBeGreaterThan(0);
   expect(videos.every((v) => v.paused && v.arrived === 0)).toBe(true);
-  expect(await page.evaluate(() => [...document.querySelectorAll<HTMLVideoElement>(".film video")].every((v) => !v.src))).toBe(true);
+  expect(await page.evaluate(() => [...document.querySelectorAll<HTMLVideoElement>(".film video")].every((v) => !v.currentSrc))).toBe(true);
 });
 
 for (const [width, height] of [[320, 568], [390, 844], [844, 390], [720, 450], [1000, 800], [1440, 900]] as const) {
