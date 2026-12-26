@@ -6,10 +6,12 @@ import { Details } from "./Details";
 import { FilmMedia } from "./FilmMedia";
 import { startReel } from "./reel";
 
+const holdOf = (film: Film) => film.hold ?? 6;
+
 /** The home page films: full screens that push up over each other. The movement lives in reel.ts. */
 export function Films({ films }: { films: Film[] }) {
   const reel = useRef<HTMLElement>(null);
-  useEffect(() => (reel.current ? startReel(reel.current) : undefined), []);
+  useEffect(() => (reel.current ? startReel(reel.current, films.map(holdOf)) : undefined), [films]);
 
   return (
     <section className="reel" aria-roledescription="carousel" aria-label="Featured films" ref={reel}>
@@ -26,7 +28,7 @@ export function Films({ films }: { films: Film[] }) {
         <div className="hud-in">
           <div className="bar" aria-hidden="true">
             {films.map((film) => (
-              <i key={film.slug} />
+              <i key={film.slug} style={{ "--hold": `${holdOf(film)}s` } as CSSProperties} />
             ))}
           </div>
         </div>

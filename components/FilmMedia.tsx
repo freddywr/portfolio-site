@@ -1,5 +1,9 @@
 import { getImageProps } from "next/image";
 import type { Film } from "@/content/films";
+import { ClipSources } from "./Clip";
+
+/** With reduced motion no source matches, so nothing downloads or plays. */
+const MOTION = "(prefers-reduced-motion:no-preference)";
 
 /** A film's still, with its loop on top, moving as one picture. If there is no still yet, it says so. */
 export function FilmMedia({ film, first }: { film: Film; first: boolean }) {
@@ -25,7 +29,11 @@ export function FilmMedia({ film, first }: { film: Film; first: boolean }) {
           <img {...wide} />
         </picture>
         {film.loop && (
-          <video data-src={film.loop} data-src-phone={film.phoneLoop} muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} />
+          <video muted loop playsInline autoPlay={first} preload={first ? "auto" : "none"} aria-hidden="true" tabIndex={-1}>
+            {/* The opening film is in the page itself, so it starts downloading before any script has run. reel.ts loads the others. */}
+            <ClipSources src={film.loop} media={`${MOTION} and (min-width:601px)`} waiting={!first} />
+            <ClipSources src={film.phoneLoop ?? film.loop} media={`${MOTION} and (max-width:600px)`} waiting={!first} />
+          </video>
         )}
       </div>
     </div>

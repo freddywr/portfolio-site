@@ -11,8 +11,10 @@ export type Film = {
   ratio: number;
   /** Picture in the film's own shape. Any frame will do: `loop` fades in over it (Fred, 23 Dec 2026). */
   still?: string;
-  /** Silent MP4 loop in the film's own shape, 1920 wide, 6 to 7 seconds. */
+  /** Silent MP4 loop in the film's own shape, 1920 wide, 6 to 7 seconds. Put a half-size HEVC copy next to it as name.hevc.mp4. */
   loop?: string;
+  /** Seconds before the page moves on by itself. 6 unless the loop has an ending worth waiting for. */
+  hold?: number;
   /** Portrait versions for phones. Without them, phones crop the wide ones. */
   phoneStill?: string;
   phoneLoop?: string;
@@ -29,6 +31,7 @@ export const homeFilms: Film[] = [
     ratio: 4448 / 3096,
     still: "/films/autotrader.webp",
     loop: "/films/autotrader.mp4",
+    hold: 7, // the loop runs 6.8 seconds, from the wide shot to the police (Fred, 26 Dec 2026)
     phoneStill: "/films/autotrader-phone.webp",
     phoneLoop: "/films/autotrader-phone.mp4",
   },

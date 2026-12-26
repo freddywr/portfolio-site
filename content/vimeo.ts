@@ -9,7 +9,9 @@ export function vimeoPlayer(link: string): string {
   const player = new URL(`https://player.vimeo.com/video/${id}`);
   const hash = code ?? url.searchParams.get("h");
   if (hash) player.searchParams.set("h", hash);
-  player.searchParams.set("autoplay", "1");
+  // Our own controls are on top, so Vimeo's are off. This needs the film to be on a paid Vimeo plan (Creator or up).
+  for (const part of ["controls", "unmute_button", "keyboard", "title", "byline", "portrait"]) player.searchParams.set(part, "0");
+  player.searchParams.set("playsinline", "1"); // iPhones: play in the page, not in the phone's own player
   player.searchParams.set("dnt", "1"); // asks Vimeo not to track visitors
   return player.href;
 }
