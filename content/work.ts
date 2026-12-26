@@ -1,5 +1,5 @@
 // The Work wall, in the order it shows. Files live in public/work/, except the clips shared with the home page.
-// Leave a file out if we don't have it: the tile then says "Image missing". Fred supplies every file: thirteen are in (26 Dec 2026).
+// Leave a file out if we don't have it: the tile then says "Image missing". Fred supplies every file: fourteen are in (26 Dec 2026).
 
 export type Project = {
   slug: string;
@@ -30,6 +30,7 @@ export const work: Project[] = [
   { slug: "oak-furnitureland-the-real-difference", client: "Oak Furnitureland", title: "The Real Difference", still: "/work/oak-furnitureland-the-real-difference.webp", clip: "/work/oak-furnitureland-the-real-difference.mp4", vimeo: "https://vimeo.com/1258072142" },
   { slug: "wellesley", client: "Wellesley", title: "Interesting Street", still: "/work/wellesley.webp", clip: "/work/wellesley.mp4", vimeo: "https://vimeo.com/1258084467" },
   { slug: "hmg", client: "HMG", title: "Can't Make A Promise", still: "/work/hmg.webp", clip: "/work/hmg.mp4", vimeo: "https://vimeo.com/1258085600" },
+  { slug: "huw-jones", client: "Huw Jones", title: "What Do You See?", still: "/work/huw-jones.webp", clip: "/work/huw-jones.mp4", vimeo: "https://vimeo.com/1258087227" },
   { slug: "visit-wales", client: "Visit Wales", title: "A Welcome Distraction" },
   { slug: "fender", client: "Fender", title: "The One For London" },
   { slug: "toast", client: "Toast", title: "ReLondon x Toast" },
