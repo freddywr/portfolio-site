@@ -67,6 +67,15 @@ for (const width of [320, 390, 800, 1440]) {
   });
 }
 
+for (const width of [800, 1440]) {
+  test(`every heading in the Index sits over its own column at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/#index");
+    const lefts = (row: string) => page.locator(`.index ${row}`).first().evaluate((el) => [...el.children].slice(0, 5).map((cell) => Math.round(cell.getBoundingClientRect().left)));
+    expect(await lefts("thead tr")).toEqual(await lefts("tbody tr"));
+  });
+}
+
 test("the Index has no accessibility problems", async ({ page }) => {
   await page.goto("/#index");
   await expect(page.locator(".index")).toHaveCSS("opacity", "1");

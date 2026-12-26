@@ -53,6 +53,7 @@ function drawStrip(strip: HTMLElement) {
   let world: Awaited<ReturnType<typeof loadWorld>> | undefined;
   let drawnAt = ""; // the width and sharpness of the screen it was last drawn for
   let onScreen = false;
+  let movedAt = 0; // when the page last scrolled
   let timer = 0;
 
   const tick = () => {
@@ -103,9 +104,15 @@ function drawStrip(strip: HTMLElement) {
   const paint = () => {
     if (world) parts(world).forEach((draw) => draw());
   };
-  /** The strip comes near while the films above are still gliding, so it draws one part a frame. All at once made that glide stutter. */
+  /**
+   * The strip comes near while the films above are still gliding, and drawing it all at once made that glide stutter.
+   * So it draws one part a frame, and waits for the page to stand still, unless it is on the screen already.
+   */
   const paintGently = async () => {
-    const pause = () => new Promise<void>((next) => requestAnimationFrame(() => setTimeout(next)));
+    const pause = async () => {
+      do await new Promise<void>((next) => requestAnimationFrame(() => setTimeout(next)));
+      while (!onScreen && performance.now() - movedAt < 120);
+    };
     await pause();
     if (!world || signal.aborted) return;
     for (const draw of parts(world)) {
@@ -147,6 +154,7 @@ function drawStrip(strip: HTMLElement) {
     { signal },
   );
   addEventListener(THEME_CHANGED, paint, { signal });
+  addEventListener("scroll", () => (movedAt = performance.now()), { passive: true, signal });
 
   return () => {
     events.abort();

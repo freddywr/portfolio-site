@@ -40,7 +40,8 @@ test("a long flick of the wheel moves exactly one film", async ({ page, isMobile
   test.skip(isMobile, "phones have no wheel");
   await open(page);
   await page.mouse.move(400, 400);
-  for (const size of [40, 120, 100, 80, 60, 45, 30, 20, 12, 6, 3]) await page.mouse.wheel(0, size);
+  // Sent without waiting in between, as a real wheel does. Waiting stretched one flick over seconds on a busy computer.
+  await Promise.all([40, 120, 100, 80, 60, 45, 30, 20, 12, 6, 3].map((size) => page.mouse.wheel(0, size)));
   await restsOn(page, 1);
   await page.waitForTimeout(600);
   expect(await position(page)).toBeCloseTo(1, 2);

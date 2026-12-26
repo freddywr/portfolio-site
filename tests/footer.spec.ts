@@ -124,10 +124,37 @@ for (const width of [320, 390, 1000, 1440]) {
     await open(page);
     await toFoot(page);
     const found = await page.evaluate(() => {
-      const [title, small, foot] = [".foot .big", ".say", ".foot"].map((s) => document.querySelector(s)!.getBoundingClientRect());
-      return { below: document.documentElement.scrollHeight - (foot!.bottom + scrollY), clear: small!.left - title!.right, sideways: document.documentElement.scrollWidth - innerWidth, inside: innerWidth - small!.right };
+      const [small, foot] = [".say", ".foot"].map((s) => document.querySelector(s)!.getBoundingClientRect());
+      /** The words themselves, not the box they sit in. */
+      const words = (selector: string) => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector(selector)!);
+        const lines = [...range.getClientRects()].filter(({ width }) => width > 1);
+        return { left: Math.min(...lines.map(({ left }) => left)), right: Math.max(...lines.map(({ right }) => right)) };
+      };
+      /** The line the last letter stands on. */
+      const baseline = (selector: string) => {
+        const letters = document.createTreeWalker(document.querySelector(selector)!, NodeFilter.SHOW_TEXT);
+        let last = letters.nextNode() as Text;
+        for (let node = last; node; node = letters.nextNode() as Text) if (node.data.trim() && node.parentElement!.offsetParent) last = node;
+        const range = document.createRange();
+        range.setStart(last, last.length - 1);
+        range.setEnd(last, last.length);
+        const { fontWeight, fontSize, fontFamily } = getComputedStyle(last.parentElement!);
+        const pen = document.createElement("canvas").getContext("2d")!;
+        pen.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+        return range.getBoundingClientRect().top + pen.measureText("M").fontBoundingBoxAscent;
+      };
+      return {
+        apart: baseline(".foot .big") - baseline(".say"),
+        below: document.documentElement.scrollHeight - (foot!.bottom + scrollY),
+        clear: words(".say").left - words(".foot .big").right,
+        sideways: document.documentElement.scrollWidth - innerWidth,
+        inside: innerWidth - small!.right,
+      };
     });
-    expect(Math.abs(found.below)).toBeLessThanOrEqual(1);
+    expect(Math.abs(found.apart)).toBeLessThanOrEqual(1);
+    expect(found.below).toBeLessThanOrEqual(26); // nothing under it but the page margin
     expect(found.clear).toBeGreaterThanOrEqual(8);
     expect(found.inside).toBeGreaterThanOrEqual(12);
     expect(found.sideways).toBeLessThanOrEqual(0);

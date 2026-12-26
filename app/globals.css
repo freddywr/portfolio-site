@@ -402,7 +402,7 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .index::backdrop { background: none; }
 .index .menu-close { position: fixed; z-index: 3; background: var(--bg); }
 .index h2 { margin-bottom: var(--s4); font-size: clamp(84px, 12.5vw, 200px); }
-.index table, .index tbody { display: block; }
+.index :is(table, thead, tbody) { display: block; }
 .index tr { --line: #000; position: relative; isolation: isolate; display: grid; grid-template-columns: 56px 1.2fr 1.8fr 0.5fr 1fr 20px; gap: 0 var(--s2); padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 20px; text-align: left; transition: color 0.3s var(--ease); }
 .index th { font-weight: 400; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
 .index thead tr { padding-block: 8px; }
@@ -637,7 +637,7 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
   .loz.disk { width: 64px; height: 64px; }
 }
 @media (max-width: 600px) {
-  .foot { --big: min(76px, 18.4vw); --room: 176px; }
+  .foot { --big: min(76px, 18.4vw, (100vw - 88px) / 4.21); --room: 176px; } /* the last one keeps the title clear of the copyright on the smallest phones */
   .say { width: 78px; font-size: 10px; line-height: 13px; letter-spacing: 0.02em; }
   .loz { padding: 9px 18px 7px; font-size: 28px; }
   .loz.sq { padding-inline: 16px; border-radius: 13px; }
