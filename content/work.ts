@@ -25,7 +25,7 @@ export const work: Project[] = [
   { slug: "rebura", client: "Rebura", title: "A Platform That Can Keep Up", still: "/work/rebura.webp", clip: "/work/rebura.mp4", vimeo: "https://vimeo.com/1258057991" },
   { slug: "urban-outfitters", client: "Urban Outfitters", title: "EveryYouth", still: "/work/urban-outfitters.webp", clip: "/work/urban-outfitters.mp4", vimeo: "https://vimeo.com/1258058287" },
   { slug: "harringtons", client: "Harringtons", title: "No Compromise", still: "/work/harringtons.webp", clip: "/work/harringtons.mp4", vimeo: "https://vimeo.com/1258064055" },
-  { slug: "westcom", client: "Westcom", title: "Delivering Your Potential", still: "/work/westcom.webp", clip: "/work/westcom.mp4", vimeo: "https://vimeo.com/1258072710" },
+  { slug: "westcom", client: "Westcon Comstor", title: "Delivering Your Potential", still: "/work/westcom.webp", clip: "/work/westcom.mp4", vimeo: "https://vimeo.com/1258072710" },
   { slug: "oak-furnitureland-i-win", client: "Oak Furnitureland", title: "I Win", still: "/work/oak-furnitureland-i-win.webp", clip: "/work/oak-furnitureland-i-win.mp4", vimeo: "https://vimeo.com/1258072104" },
   { slug: "oak-furnitureland-the-real-difference", client: "Oak Furnitureland", title: "The Real Difference", still: "/work/oak-furnitureland-the-real-difference.webp", clip: "/work/oak-furnitureland-the-real-difference.mp4", vimeo: "https://vimeo.com/1258072142" },
   { slug: "wellesley", client: "Wellesley", title: "Interesting Street", still: "/work/wellesley.webp", clip: "/work/wellesley.mp4", vimeo: "https://vimeo.com/1258084467" },
