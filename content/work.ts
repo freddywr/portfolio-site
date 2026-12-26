@@ -70,32 +70,32 @@ export const work: Project[] = [
   {
     slug: "westcom", client: "Westcon Comstor", title: "Delivering Your Potential",
     still: "/work/westcom.webp", clip: "/work/westcom.mp4", vimeo: "https://vimeo.com/1258072710",
-    tags: ["Animation", "Branded Content", "Mixed Media"], role: "Post Producer",
+    tags: ["Animation", "Branded Content", "Mixed Media"], role: "Post Producer", director: "Josh Bennett",
   },
   {
     slug: "oak-furnitureland-i-win", client: "Oak Furnitureland", title: "I Win",
     still: "/work/oak-furnitureland-i-win.webp", clip: "/work/oak-furnitureland-i-win.mp4", vimeo: "https://vimeo.com/1258072104",
-    tags: ["Television Commercial"], role: "Production Co-ordinator",
+    tags: ["Television Commercial"], role: "Production Co-ordinator", director: "Steve Judge",
   },
   {
     slug: "oak-furnitureland-the-real-difference", client: "Oak Furnitureland", title: "The Real Difference",
     still: "/work/oak-furnitureland-the-real-difference.webp", clip: "/work/oak-furnitureland-the-real-difference.mp4", vimeo: "https://vimeo.com/1258072142",
-    tags: ["Television Commercial"], role: "Production Manager",
+    tags: ["Television Commercial"], role: "Production Manager", director: "Steve Judge",
   },
   {
     slug: "wellesley", client: "Wellesley", title: "Interesting Street",
     still: "/work/wellesley.webp", clip: "/work/wellesley.mp4", vimeo: "https://vimeo.com/1258084467",
-    tags: ["Television Commercial", "DOOH / OOH"], role: "Production Co-ordinator",
+    tags: ["Television Commercial", "DOOH / OOH"], role: "Production Co-ordinator", director: "Steve Judge",
   },
   {
     slug: "hmg", client: "HMG", title: "Can't Make A Promise",
     still: "/work/hmg.webp", clip: "/work/hmg.mp4", vimeo: "https://vimeo.com/1258085600",
-    tags: ["Branded Content"], role: "Producer",
+    tags: ["Branded Content"], role: "Producer", director: "Fred Raistrick",
   },
   {
     slug: "huw-jones", client: "Huw Jones", title: "What Do You See?",
     still: "/work/huw-jones.webp", clip: "/work/huw-jones.mp4", vimeo: "https://vimeo.com/1258087227",
-    tags: ["Branded Content"], role: "Producer",
+    tags: ["Branded Content"], role: "Producer", director: "Fred Raistrick",
   },
 ];
 
