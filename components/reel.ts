@@ -119,8 +119,10 @@ export function startReel(reel: HTMLElement, holds: number[]): () => void {
 
   // ---- moving ------------------------------------------------------------------------------------
   function glideTo(index: number, ms = 750) {
+    glide(start() + stop(Math.max(0, Math.min(lastIndex, index))), ms);
+  }
+  function glide(to: number, ms: number) {
     const from = scrollY;
-    const to = start() + stop(Math.max(0, Math.min(lastIndex, index)));
     cancelAnimationFrame(glideFrame);
     if (reduced || Math.abs(to - from) < 1) {
       gliding = false;
@@ -250,11 +252,11 @@ export function startReel(reel: HTMLElement, holds: number[]): () => void {
   };
   const onHint = () => {
     if (current < lastIndex) return glideTo(current + 1);
-    // The page may still be settling on the last film: drop that, or it would pull against the arrow.
+    const next = reel.nextElementSibling;
+    if (!next) return;
+    // Our own glide, not the browser's smooth scroll: on a slow computer `settle` cut that short and pulled the page back.
     clearTimeout(settleTimer);
-    cancelAnimationFrame(glideFrame);
-    gliding = false;
-    reel.nextElementSibling?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+    glide(next.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(next).scrollMarginTop), 750);
   };
 
   const events = new AbortController();

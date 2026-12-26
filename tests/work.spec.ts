@@ -39,6 +39,25 @@ test("the arrow on the last film carries on to the Work wall", async ({ page }) 
   await expect.poll(() => page.locator(".tile").first().evaluate((tile) => Math.round(tile.getBoundingClientRect().top))).toBe(72);
 });
 
+test("the arrow still reaches the Work wall when the page stalls on the way", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".bar i").first()).toHaveClass(/on|done/);
+  // Pressed just short of the last film's resting place, on a computer that freezes for a moment.
+  await page.locator(".film").last().evaluate((film) => scrollTo(0, (film as HTMLElement).offsetHeight * 2));
+  await expect(page.locator(".film").last()).toHaveClass(/on/);
+  await page.evaluate(() => {
+    let stalls = 3;
+    addEventListener("scroll", () => {
+      const began = performance.now();
+      if (stalls-- > 0) while (performance.now() - began < 250);
+    });
+    document.querySelector<HTMLElement>(".hint")!.click();
+  });
+  await expect.poll(() => page.locator(".tile").first().evaluate((tile) => Math.round(tile.getBoundingClientRect().top))).toBe(72);
+  await page.waitForTimeout(600); // and it stays there
+  expect(await page.locator(".tile").first().evaluate((tile) => Math.round(tile.getBoundingClientRect().top))).toBe(72);
+});
+
 for (const theme of ["dark", "light"] as const) {
   test(`Work has no accessibility problems, ${theme}`, async ({ page }) => {
     await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
