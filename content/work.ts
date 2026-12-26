@@ -1,5 +1,5 @@
 // The Work wall, in the order it shows. Files live in public/work/, except the clips shared with the home page.
-// Leave a file out if we don't have it: the tile then says "Image missing". Fred supplies every file: seven are in (26 Dec 2026).
+// Leave a file out if we don't have it: the tile then says "Image missing". Fred supplies every file: eight are in (26 Dec 2026).
 
 export type Project = {
   slug: string;
@@ -24,6 +24,7 @@ export const work: Project[] = [
   { slug: "jake-isaac", client: "Jake Isaac", title: "I'm A Man", still: "/work/jake-isaac.webp", clip: "/work/jake-isaac.mp4", vimeo: "https://vimeo.com/1258061531", shape: 1 },
   { slug: "rebura", client: "Rebura", title: "A Platform That Can Keep Up", still: "/work/rebura.webp", clip: "/work/rebura.mp4", vimeo: "https://vimeo.com/1258057991" },
   { slug: "urban-outfitters", client: "Urban Outfitters", title: "EveryYouth", still: "/work/urban-outfitters.webp", clip: "/work/urban-outfitters.mp4", vimeo: "https://vimeo.com/1258058287" },
+  { slug: "harringtons", client: "Harringtons", still: "/work/harringtons.webp", clip: "/work/harringtons.mp4", vimeo: "https://vimeo.com/1258064055" },
   { slug: "visit-wales", client: "Visit Wales", title: "A Welcome Distraction" },
   { slug: "fender", client: "Fender", title: "The One For London" },
   { slug: "toast", client: "Toast", title: "ReLondon x Toast" },
