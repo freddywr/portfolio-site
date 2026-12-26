@@ -14,7 +14,7 @@ export type Project = {
 };
 
 export const work: Project[] = [
-  { slug: "autotrader", client: "Autotrader", title: "Maybe It's Time", still: "/work/autotrader.webp", clip: "/work/autotrader.mp4" },
+  { slug: "autotrader", client: "Autotrader", title: "Maybe It's Time", still: "/work/autotrader.webp", clip: "/work/autotrader.mp4", vimeo: "https://vimeo.com/1258049589" },
   { slug: "focusrite", client: "Focusrite", title: "Believe in What's Next", still: "/work/focusrite.webp", clip: "/work/focusrite.mp4" },
   { slug: "amazon", client: "Amazon", title: "Community First", still: "/work/amazon.webp", clip: "/work/amazon.mp4" },
   { slug: "visit-wales", client: "Visit Wales", title: "A Welcome Distraction" },
