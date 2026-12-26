@@ -68,7 +68,7 @@ export const work: Project[] = [
     tags: ["Television Commercial", "DOOH / OOH"], role: "Post Production Manager", director: "That Jam",
   },
   {
-    slug: "westcom", client: "Westcom", title: "Delivering Your Potential",
+    slug: "westcom", client: "Westcon Comstor", title: "Delivering Your Potential",
     still: "/work/westcom.webp", clip: "/work/westcom.mp4", vimeo: "https://vimeo.com/1258072710",
     tags: ["Animation", "Branded Content", "Mixed Media"], role: "Post Producer",
   },

@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type Props = { email: string; label: string; done: string; className?: string; ink?: boolean };
+type Props = { email: string; label: string; done: string; className?: string };
 
 /** Copies the address instead of opening a mail app (Fred: no mailto links anywhere), and says so for 1.8s. */
-export function CopyEmail({ email, label, done, className, ink }: Props) {
+export function CopyEmail({ email, label, done, className }: Props) {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -23,7 +23,7 @@ export function CopyEmail({ email, label, done, className, ink }: Props) {
 
   return (
     <>
-      <button type="button" className={className} onClick={copy} data-ink={ink || undefined} aria-label={`${label}: copy ${email} to clipboard`}>
+      <button type="button" className={className} onClick={copy} aria-label={`${label}: copy ${email} to clipboard`}>
         {status === "copied" ? done : status === "failed" ? email : label}
       </button>
       <span className="sr" role="status">
