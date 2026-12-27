@@ -29,6 +29,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Past the films, the header stands on a solid bar in the page's own colour (black, or off-white in light mode) with the same moving grain, so its edge can't be seen and no title or picture shows through the header (Fred, 27 Dec; Mindseye and Will & Jay do the same). It turns solid as the last film starts to leave. Fred's name no longer steps aside for the About cards.
 - The word MENU, set like Fred's name, instead of a menu icon, on computers and phones (Fred, 27 Dec; it replaced the three lines).
 - Tab icon (Fred, 26 Dec): an F in red dots, two dots thick, both bars the same length, on a rounded black square. The same one everywhere: tab and iPhone.
+- Share picture (Fred, 27 Dec): the same F, 30 dots across, in the middle of a 1200 x 630 black picture with the faint dots behind it.
 - Award and licence logos (Fred, 22 Dec): one colour, white on transparent, flipped to black in light mode. No coloured ones. Logos stacked in a column share a centre line; the widest one sits on the left edge.
 - Testimonials (Fred, 22 Dec): job title and organisation in small caps labels; the person's name stays in normal case. Every line, name and job title sits level, however long the quote is.
 - Copy: only Fred's own words, taken from his current site or his messages. Never invent taglines or CTAs.
