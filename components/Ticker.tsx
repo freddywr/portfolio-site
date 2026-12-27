@@ -8,7 +8,7 @@ type Props = { className: string; label: string; children: React.ReactNode; drag
  * A strip that drifts forever. Its content is there twice, and the CSS moves it by exactly half.
  * Under a mouse it eases down to a crawl, but never stops (Fred, 21 Dec).
  * With `drag` it can also be held, pulled sideways and flicked, by mouse, finger or arrow keys (Fred, 26 Dec).
- * With `fromStart` it stands still until it is seen and for two seconds more, then eases off, so its first things are the first ones seen (Fred, 27 Dec).
+ * With `fromStart` it sets off from its beginning the moment it is seen, so its first things are the first ones seen (Fred, 27 Dec).
  */
 export function Ticker({ className, label, children, drag, fromStart }: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -57,15 +57,10 @@ function drift(box: HTMLElement, drag = false, fromStart = false) {
     frame = requestAnimationFrame(step);
   };
 
-  let wait = 0;
   const seen = new IntersectionObserver((entries) => {
     if (!entries.at(-1)?.isIntersecting) return; // the last one: a busy page gets several at once
     seen.disconnect();
-    wait = window.setTimeout(() => {
-      rate = 0;
-      move.play();
-      wake();
-    }, 2000);
+    move.play();
   });
   if (fromStart) {
     move.pause();
@@ -124,7 +119,6 @@ function drift(box: HTMLElement, drag = false, fromStart = false) {
   return () => {
     events.abort();
     seen.disconnect();
-    clearTimeout(wait);
     cancelAnimationFrame(frame);
   };
 }

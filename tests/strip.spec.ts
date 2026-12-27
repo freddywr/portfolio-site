@@ -202,7 +202,7 @@ for (const [width, sharp] of [[320, 2], [390, 3], [402, 3], [430, 3], [820, 2], 
   });
 }
 
-test("the logos wait at the first one until they are seen, and start with Fred's four", async ({ page }) => {
+test("the logos set off from Fred's first four as soon as they are seen", async ({ page }) => {
   expect(brands.slice(0, 4).map(({ name }) => name)).toEqual(["Autotrader", "Fender", "Amazon", "Urban Outfitters"]); // Fred, 27 Dec
   await page.goto("/");
   await expect(page.locator(".logos")).toHaveAttribute("tabindex", "0");
@@ -210,9 +210,8 @@ test("the logos wait at the first one until they are seen, and start with Fred's
   const first = () => page.locator(".logos li").first().evaluate((li) => li.getBoundingClientRect().left - parseFloat(getComputedStyle(li.closest(".logos")!).paddingLeft));
   expect(await first()).toBe(0);
   await jumpTo(page, ".logos", 300);
-  await page.waitForTimeout(1000);
-  expect(await first()).toBe(0); // long enough to be seen
   await expect.poll(first).toBeLessThan(0);
+  expect(await first()).toBeGreaterThan(-60); // from the beginning, not from half way
 });
 
 test("every brand logo loads, and is read out once", async ({ page }) => {
