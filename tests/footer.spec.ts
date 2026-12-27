@@ -44,6 +44,7 @@ test("the lozenges fall into view, on or beside the letters, and stay on the scr
     expect(x).toBeLessThan(width);
     expect(y).toBeGreaterThan(height * 0.3);
     expect(y).toBeLessThan(height);
+    await expect(lozenge).toHaveCSS("border-radius", "0px"); // square, like everything else (Fred, 27 Dec)
   }
 });
 

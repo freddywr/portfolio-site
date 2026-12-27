@@ -30,11 +30,11 @@ function badGradient(line) {
   });
 }
 
-// Three rounded things (Fred, 22 and 26 Dec 2026): the light/dark button (theme-disc), Cardiff's dot on the map (ping)
-// and the footer's lozenges (loz). Only the corner rule, only lines where every rounded rule starts with one of their classes.
+// Two rounded things (Fred, 26 Dec 2026): the light/dark button (theme-disc) and Cardiff's dot on the map (ping).
+// Only the corner rule, only lines where every rounded rule starts with one of their classes.
 const isRound = line => {
   const rules = line.split("}").filter(r => /border[a-z-]*-radius/i.test(r));
-  return rules.length > 0 && rules.every(r => /^\s*\.(?:theme-disc|ping|loz)\b[^,]*\{/.test(r));
+  return rules.length > 0 && rules.every(r => /^\s*\.(?:theme-disc|ping)\b[^,]*\{/.test(r));
 };
 
 // The liquid glass message bubbles over the headshot on About (Fred, 22 Dec 2026). Only the corner, shadow and glass rules,

@@ -5,6 +5,8 @@ const paths = {
   sound: <path d="M1 7h4l5-4.5v15L5 13H1zM13 7a4.2 4.2 0 0 1 0 6M15.5 3.8a8.8 8.8 0 0 1 0 12.4" />,
   muted: <path d="M1 7h4l5-4.5v15L5 13H1zM13 7l6 6M19 7l-6 6" />,
   full: <path d="M1 7V1h6M13 1h6v6M19 13v6h-6M7 19H1v-6" />,
+  back: <path d="M14 1.5L5.5 10l8.5 8.5" />,
+  on: <path d="M6 1.5l8.5 8.5L6 18.5" />,
   small: <path d="M7 1v6H1M13 1v6h6M13 19v-6h6M7 19v-6H1" />,
 };
 

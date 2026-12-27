@@ -3,8 +3,7 @@
 import { useEffect, useRef } from "react";
 import { credits } from "@/content/credits";
 import { work } from "@/content/work";
-import { usePlayer, warmUp } from "./Player";
-import { TILE_SIZES } from "./WorkWall";
+import { TILE_SIZES, usePlayer, warmUp } from "./Player";
 
 const ADDRESS = "#index";
 

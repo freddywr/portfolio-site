@@ -3,24 +3,26 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { alignInk } from "@/components/InkAlign";
+import type { Way } from "@/components/Player";
 import { PlayerIcon } from "@/components/PlayerIcons";
 import { useVimeo } from "@/components/useVimeo";
-import { site } from "@/content/site";
 import { vimeoPlayer } from "@/content/vimeo";
 import { filmName, type Project } from "@/content/work";
 
-type Props = { project: Project; link: string; tileSizes: string; open: boolean; onClose: () => void };
+type Props = { project: Project; link: string; tileSizes: string; open: boolean; beside: Record<Way, Project | undefined>; held?: Way; onStep: (way: Way, held: boolean) => void; onClose: () => void };
 
 /** Our own player. Vimeo only streams the picture and sound: every control you see is ours. */
-export function FilmPlayer({ project, link, tileSizes, open, onClose }: Props) {
+export function FilmPlayer({ project, link, tileSizes, open, beside, held, onStep, onClose }: Props) {
   const { frame, film, send, toggle, mute, seekTo } = useVimeo(open);
   const { stage, full, idle, wake, toggleFull } = useFullScreen(() => send("requestFullscreen"));
   const asleep = useRef(false);
+  const arrow = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
     // Focus goes to the player, not to a button: iPhones draw a box around a button focused from code.
-    stage.current?.focus({ preventScroll: true });
+    // The keyboard stays on the arrow it just pressed.
+    (arrow.current ?? stage.current)?.focus({ preventScroll: true });
     alignInk();
   }, [open, stage]);
 
@@ -32,9 +34,9 @@ export function FilmPlayer({ project, link, tileSizes, open, onClose }: Props) {
       return;
     }
     const onSlider = event.target instanceof HTMLInputElement;
-    if (!film.ready || onSlider || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+    if (onSlider || event.repeat || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
     event.preventDefault();
-    seekTo(film.seconds + (event.key === "ArrowRight" ? 5 : -5));
+    onStep(event.key === "ArrowRight" ? 1 : -1, false);
   };
 
   const { title, client, still } = project;
@@ -84,6 +86,24 @@ export function FilmPlayer({ project, link, tileSizes, open, onClose }: Props) {
         </div>
       </div>
 
+      {([-1, 1] as const).map((way) => {
+        const project = beside[way];
+        return (
+          project && (
+            <button
+              className={`step ${way < 0 ? "back" : "on"}`}
+              type="button"
+              key={way}
+              ref={held === way ? arrow : undefined}
+              aria-label={`${way < 0 ? "Previous" : "Next"} film: ${filmName(project)}`}
+              onClick={(event) => onStep(way, event.detail === 0)}
+            >
+              <PlayerIcon name={way < 0 ? "back" : "on"} />
+            </button>
+          )
+        );
+      })}
+
       {film.failed ? (
         <p className="controls-row failed label">
           The film didn&rsquo;t load{" "}
@@ -129,13 +149,8 @@ export function FilmPlayer({ project, link, tileSizes, open, onClose }: Props) {
         </div>
       )}
       <div className="creds">
-        {project.director && (
-          <p>
-            <span className="k">Director</span> {project.director}
-          </p>
-        )}
         <p>
-          <span className="k">{project.role}</span> {site.name}
+          <span className="k">Role:</span> {project.role}
         </p>
       </div>
     </div>
@@ -148,7 +163,7 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.fl
 function useFullScreen(fallback: () => void) {
   const stage = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
-  const [full, setFull] = useState(false);
+  const [full, setFull] = useState(() => document.fullscreenElement !== null); // it may be already, from the film before
   const [idle, setIdle] = useState(false);
 
   const wake = useCallback(() => {
@@ -159,9 +174,10 @@ function useFullScreen(fallback: () => void) {
 
   useEffect(() => {
     const onChange = () => {
-      setFull(document.fullscreenElement !== null && document.fullscreenElement === stage.current);
+      setFull(document.fullscreenElement !== null);
       wake();
     };
+    timer.current = window.setTimeout(setIdle, 2500, true);
     document.addEventListener("fullscreenchange", onChange);
     return () => {
       document.removeEventListener("fullscreenchange", onChange);
@@ -171,7 +187,7 @@ function useFullScreen(fallback: () => void) {
 
   const toggleFull = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
-    else if (document.fullscreenEnabled) stage.current?.requestFullscreen().catch(fallback);
+    else if (document.fullscreenEnabled) stage.current?.parentElement?.requestFullscreen().catch(fallback);
     else fallback();
   };
   return { stage, full, idle, wake, toggleFull };
