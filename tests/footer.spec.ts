@@ -24,6 +24,23 @@ const settled = async (page: Page) => {
   }).toPass({ intervals: [400], timeout: 20_000 });
 };
 
+/**
+ * Presses, drags and lets go, 8ms apart by the events' own clock, as a real mouse reports them.
+ * Without it a busy test machine stretches a flick into a slow pull, which rightly does nothing.
+ */
+const flick = async (page: Page, points: { x: number; y: number }[]) => {
+  const mouse = await page.context().newCDPSession(page);
+  const start = Date.now() / 1000;
+  const send = (type: "mousePressed" | "mouseMoved" | "mouseReleased", at: { x: number; y: number }, step: number) =>
+    mouse.send("Input.dispatchMouseEvent", { type, ...at, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1, timestamp: start + step * 0.008 });
+  await send("mousePressed", points[0]!, 0);
+  for (const [i, point] of points.slice(1).entries()) {
+    await send("mouseMoved", point, i + 1);
+    await page.waitForTimeout(8);
+  }
+  await send("mouseReleased", points.at(-1)!, points.length);
+};
+
 test("the big last line copies the email address, and nothing is a mail link", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await open(page);
@@ -146,12 +163,7 @@ for (const [name, sideways, up, moves] of [["soft", 0, 30, 8], ["hard and at an 
     await arrow.evaluate((el) => (el.style.zIndex = "9"));
     const way = x > page.viewportSize()!.width / 2 ? -1 : 1;
     await page.mouse.move(x, y);
-    await page.mouse.down();
-    for (let i = 1; i <= moves; i++) {
-      await page.mouse.move(x + way * sideways * i, y - up * i);
-      await page.waitForTimeout(8);
-    }
-    await page.mouse.up();
+    await flick(page, Array.from({ length: moves + 1 }, (_, i) => ({ x: x + way * sideways * i, y: y - up * i })));
     await expect.poll(() => page.evaluate(() => scrollY), { timeout: 5000 }).toBe(0);
     await page.waitForTimeout(500);
     expect(await page.evaluate(() => scrollY)).toBe(0); // and it stays there
