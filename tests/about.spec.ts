@@ -7,13 +7,13 @@ import { goTo } from "./helpers";
 const strips = [".climber.one ul", ".climber.two ul", ".strip", ".logos ul"];
 const rate = (page: Page, strip: string) => page.locator(strip).evaluate((el) => el.getAnimations()[0]?.playbackRate ?? 0);
 
-test("the header goes to About, which holds the CV, the current job, clients and testimonials", async ({ page, isMobile }) => {
+test("the header goes to About, which holds the current job, clients and testimonials", async ({ page, isMobile }) => {
   await page.goto("/");
   await goTo(page, "About", isMobile);
   const section = page.locator(".about");
   await expect(section.locator(".c-intro")).toBeInViewport();
   await expect(section.getByText(about.intro)).toBeVisible();
-  await expect(section.getByRole("link", { name: "Download CV" })).toHaveAttribute("href", site.links.cv);
+  await expect(section.getByRole("link", { name: "LinkedIn" })).toHaveAttribute("href", site.links.linkedin);
   await expect(section.locator(".row.now")).toHaveCount(1);
   await expect(section.locator(".row.now")).toContainText(experience[0]!.title);
   for (const { name } of clients) await expect(section.locator(".c-clients").getByAltText(name, { exact: true })).toBeAttached();

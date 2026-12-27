@@ -19,9 +19,9 @@ const leagueGothic = localFont({
 export const metadata: Metadata = {
   title: site.title,
   description: site.description,
-  icons: { icon: "data:," }, // no favicon designed yet; this stops browsers asking for one
-  // Hidden from search engines until the site replaces fredtheproducer.co.uk. Remove at launch.
-  robots: { index: false, follow: false },
+  metadataBase: new URL(site.url),
+  alternates: { canonical: "./" }, // each page names its own address, so Google never lists the vercel.app copy
+  openGraph: { type: "website", siteName: site.name, locale: "en_GB", url: "./" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
