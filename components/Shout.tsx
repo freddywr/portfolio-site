@@ -34,8 +34,8 @@ export function Shout({ year }: { year: number }) {
     let stop: (() => void) | undefined;
     let gone = false;
     const near = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) return;
+      (entries) => {
+        if (!entries.at(-1)?.isIntersecting) return; // the last one: a busy page gets several at once
         near.disconnect();
         void Promise.all([import("./pit"), document.fonts.ready]).then(([{ startPit }]) => {
           if (gone || !pit.current || !title.current || !small.current) return;
@@ -67,7 +67,7 @@ export function Shout({ year }: { year: number }) {
         <span className="label say" role="status" ref={small}>
           {said ?? (
             <>
-              © {year} {site.name}
+              <span className="year">© {year}</span> {site.name}
               <span className="more"> · {site.role}</span>
             </>
           )}

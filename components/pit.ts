@@ -230,7 +230,8 @@ export function startPit({ box, title, small, lozenges, say }: Pit) {
 
   build();
   const watch = new IntersectionObserver(
-    ([entry]) => {
+    (entries) => {
+      const entry = entries.at(-1); // a busy page gets several at once
       if (!entry) return;
       if (!entry.isIntersecting) {
         onScreen = false;

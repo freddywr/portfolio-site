@@ -1,5 +1,5 @@
 /**
- * Drawing for the strip under the films: a flat world map, the Storm + Shelter mark and the time in London, all made of small round lamps.
+ * Drawing for the strip under the films: a flat world map, the Storm + Shelter mark and the UK time, all made of small round lamps.
  *
  * - Every lamp shares one grid as wide as the screen. No lines and no frames (Fred, 26 Dec 2026).
  * - The lamps sit as close as the screen can show them apart, always a whole number of the screen's own pixels, so they stay sharp.
@@ -7,7 +7,7 @@
  */
 
 const STORM = "M60 0L0 60h32.6v39.4L92.5 39.5H60zM147.6 0v39.6H108v20.8h39.6V100h20.8V60.4H208V39.6h-39.6V0zM267.8 0L228 39.6V100h20.7V60.4h38.1V100h20.7V39.6z";
-const LONDON = { lon: -0.13, lat: 51.5 };
+const HOME = { lon: -3.18, lat: 51.48 }; // Cardiff
 const RAD = Math.PI / 180;
 
 type Phone = boolean;
@@ -143,7 +143,7 @@ export class Board {
     });
   }
 
-  /** The land runs off the left of the screen and fades out on its other three sides. Returns where London is, in pixels. */
+  /** The land runs off the left of the screen and fades out on its other three sides. Returns where Cardiff is, in pixels. */
   drawMap(world: World, phone: Phone) {
     const { cols, rows, p } = this;
     const [width, height] = [cols * p, rows * p];
@@ -171,7 +171,7 @@ export class Board {
       return land > 4 ? 0.45 * ease(y / fade.top) * ease((width - x) / fade.right) * ease((height - y) / fade.bottom) : 0;
     });
     const onLamp = (v: number) => (Math.floor(v / p) + 0.5) * p;
-    return { x: onLamp((LONDON.lon - middle) / degrees + width / 2), y: onLamp((top - mercator(LONDON.lat)) / degrees) };
+    return { x: onLamp((HOME.lon - middle) / degrees + width / 2), y: onLamp((top - mercator(HOME.lat)) / degrees) };
   }
 }
 const mercator = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * RAD) / 2)) / RAD;
