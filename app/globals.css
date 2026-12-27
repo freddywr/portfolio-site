@@ -649,3 +649,14 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .grain i:first-child { opacity: 1; }
 }
+
+/* ---- Page not found: a 404 in dots that the mouse pushes away (repel.ts) ---- */
+.lost { height: 100svh; min-height: 420px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 var(--margin) calc(var(--margin) + var(--s3)); }
+/* The header scrolls away here: over the dots, the name can't be read. */
+body:has(.lost) .head { position: absolute; }
+/* --above and --below are the room the figures leave for the header and the words. */
+.lost-dots { position: absolute; inset: 0; width: 100%; height: 100%; --above: 72px; --below: 120px; font-family: var(--display); pointer-events: none; }
+.lost .display { position: relative; font-size: clamp(28px, 3vw, 48px); line-height: 1; }
+.lost-home { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; transition: opacity 0.35s var(--ease); }
+.lost-home:hover { opacity: 0.6; }
+.lost-home::after { content: ""; position: absolute; inset: -8px; }
