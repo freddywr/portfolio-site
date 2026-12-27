@@ -3,6 +3,8 @@
  * like two magnets of the same pole. They glide straight back, never past their place. With reduced motion, the 404 just stands there.
  */
 
+import { drift, followMagnet, Pixels, roundDot } from "./magnet";
+
 const HOLD = 1000; // how long the name shows, in ms
 const TURN = 700; // how long one dot takes from the name to the 404
 const SWEEP = 500; // the dots on the right leave this much later than those on the left
@@ -24,21 +26,21 @@ type Dots = {
   /** Dots before this one are the faint field, the rest are the letters. */
   letters: number;
   count: number;
-  /** Rows of the field share a brightness, so it is kept per dot but only changes once a row. */
+  /** How bright each dot is, 0 to 1. */
   glow: Float32Array;
 };
 
 /** Draws until the function it returns is called. `recolour` is the event that says the colours changed. */
 export function startLostDots(canvas: HTMLCanvasElement, name: string, recolour: string) {
-  const pen = canvas.getContext("2d")!;
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const events = new AbortController();
   const { signal } = events;
   let dots: Dots | undefined;
-  let gap = 7; // from one dot to the next
-  let sharp = 1; // screen pixels for each page pixel
-  let lamp: HTMLCanvasElement;
-  let speck: HTMLCanvasElement;
+  let pixels: Pixels;
+  let gap = 4; // from one dot to the next
+  let sharp = 2; // canvas pixels for each page pixel
+  let lamp: Uint8ClampedArray;
+  let speck: Uint8ClampedArray;
   let frame = 0;
   let last = 0;
   let began = 0; // when the name appeared
@@ -46,28 +48,17 @@ export function startLostDots(canvas: HTMLCanvasElement, name: string, recolour:
   let whole = true; // the next drawing starts from an empty canvas
   let magnet: { x: number; y: number } | null = null;
 
-  const round = (share: number) => {
-    const side = Math.ceil(gap * sharp);
-    const dot = Object.assign(document.createElement("canvas"), { width: side, height: side });
-    const ink = dot.getContext("2d")!;
-    ink.fillStyle = getComputedStyle(canvas).color;
-    ink.arc(side / 2, side / 2, gap * sharp * share, 0, 7);
-    ink.fill();
-    return dot;
-  };
-  const colour = () => {
-    whole = true;
-    lamp = round(0.42);
-    speck = round(0.2);
-  };
-
   const layOut = () => {
     const { clientWidth: width, clientHeight: height } = canvas;
     const phone = width <= 600;
-    sharp = Math.min(2, devicePixelRatio);
-    gap = phone ? 4 : Math.max(6, Math.round(width / 205));
+    sharp = Math.max(2, Math.min(3, devicePixelRatio));
+    gap = phone ? 3 : Math.max(4, Math.round(width / 360));
     Object.assign(canvas, { width: Math.round(width * sharp), height: Math.round(height * sharp) });
-    colour();
+    const side = Math.round(gap * sharp);
+    lamp = roundDot(side, 0.42);
+    speck = roundDot(side, 0.25);
+    pixels = new Pixels(canvas);
+    whole = true;
     dots = place(canvas, name, gap, phone);
   };
 
@@ -75,115 +66,77 @@ export function startLostDots(canvas: HTMLCanvasElement, name: string, recolour:
     frame = 0;
     if (!dots) return;
     const passed = still.matches ? Infinity : now - began;
-    const step = Math.min(0.05, (now - last) / 1000 || 0);
+    const step = Math.min(0.05, Math.max(0, now - last) / 1000);
     last = now;
     const { from, to, off, at, letters, count, glow } = dots;
     const { clientWidth: width, clientHeight: height } = canvas;
-    const phone = width <= 600;
-    const reach = phone ? 90 : Math.max(150, width * 0.13);
-    const push = reach * 0.48; // more than half would make dots overtake each other
+    const reach = width <= 600 ? 90 : Math.max(150, width * 0.13);
 
     let pull = magnet;
     if (demo && !pull) {
       const t = (now - demo) / 1800;
-      if (t < 1) pull = { x: width * (t * 1.6 - 0.3), y: dots.to[letters * 2 + 1]! + Math.sin(t * 5) * height * 0.06 };
+      if (t < 1) pull = { x: width * (t * 1.6 - 0.3), y: to[letters * 2 + 1]! + Math.sin(t * 5) * height * 0.06 };
       else demo = 0;
     }
 
-    const fadeIn = smooth(passed / 400);
-    const out = 1 - Math.exp(-step * 16);
     let moving = passed < HOLD + SWEEP + TURN || demo > 0;
-    if (passed < 500 || still.matches) whole = true;
     let [left, high, right, low] = whole ? [0, 0, width, height] : [width, height, 0, 0]; // the patch that changes
+    whole = false;
     for (let i = 0; i < count; i++) {
       const [a, b] = [i * 2, i * 2 + 1];
       const turned = i < letters ? 1 : smooth((passed - HOLD - (SWEEP * to[a]!) / width) / TURN);
       const x = from[a]! + (to[a]! - from[a]!) * turned;
       const y = from[b]! + (to[b]! - from[b]!) * turned;
-      let wantX = 0;
-      let wantY = 0;
-      if (pull) {
-        const [dx, dy] = [x - pull.x, y - pull.y];
-        const far = Math.hypot(dx, dy) || 0.01;
-        if (far < reach) {
-          const k = (push * (1 - far / reach) ** 2) / far;
-          wantX = dx * k;
-          wantY = dy * k;
+      if (drift(off, a, pull ? x - pull.x : reach, pull ? y - pull.y : reach, reach, step, i)) moving = true;
+      const [nowX, nowY] = [Math.fround(x + off[a]!), Math.fround(y + off[b]!)];
+      if (nowX === at[a] && nowY === at[b]) continue;
+      left = Math.min(left, nowX, at[a]!);
+      right = Math.max(right, nowX, at[a]!);
+      high = Math.min(high, nowY, at[b]!);
+      low = Math.max(low, nowY, at[b]!);
+      at[a] = nowX;
+      at[b] = nowY;
+    }
+    // Only the patch where something moved is wiped and drawn again.
+    const side = Math.round(gap * sharp);
+    if (right >= left)
+      pixels.redraw((left - gap) * sharp, (high - gap) * sharp, (right + gap) * sharp, (low + gap) * sharp, () => {
+        for (let i = 0; i < count; i++) {
+          const [x, y] = [at[i * 2]!, at[i * 2 + 1]!];
+          if (x < left - gap * 2 || x > right + gap * 2 || y < high - gap * 2 || y > low + gap * 2) continue;
+          pixels.stamp(i < letters ? speck : lamp, side, (x - gap / 2) * sharp, (y - gap / 2) * sharp, glow[i]!);
         }
-      }
-      const restX = wantX - off[a]!;
-      const restY = wantY - off[b]!;
-      if (Math.abs(restX) + Math.abs(restY) > 0.05) {
-        // Quick to flee, slower to come home, and each at its own pace so they don't return as one sheet.
-        const rate = wantX || wantY ? out : 1 - Math.exp(-step * (3 + (i % 7) * 0.5));
-        off[a]! += restX * rate;
-        off[b]! += restY * rate;
-        moving = true;
-      } else {
-        off[a] = wantX;
-        off[b] = wantY;
-      }
-      const [nowX, nowY] = [x + off[a]!, y + off[b]!];
-      if (nowX !== at[a] || nowY !== at[b]) {
-        left = Math.min(left, nowX, at[a]!);
-        right = Math.max(right, nowX, at[a]!);
-        high = Math.min(high, nowY, at[b]!);
-        low = Math.max(low, nowY, at[b]!);
-        at[a] = nowX;
-        at[b] = nowY;
-      }
-    }
-    whole = false;
-    if (right >= left) {
-      // Only the patch where something moved is wiped and drawn again.
-      const [x, y] = [Math.floor((left - gap) * sharp), Math.floor((high - gap) * sharp)];
-      const [w, h] = [Math.ceil((right + gap) * sharp) - x, Math.ceil((low + gap) * sharp) - y];
-      pen.save();
-      pen.beginPath();
-      pen.rect(x, y, w, h);
-      pen.clip();
-      pen.clearRect(x, y, w, h);
-      let shown = -1;
-      for (let i = 0; i < count; i++) {
-        const [dotX, dotY] = [at[i * 2]!, at[i * 2 + 1]!];
-        if (dotX < left - gap * 2 || dotX > right + gap * 2 || dotY < high - gap * 2 || dotY > low + gap * 2) continue;
-        const bright = glow[i]! * fadeIn;
-        if (bright !== shown) pen.globalAlpha = shown = bright;
-        pen.drawImage(i < letters ? speck : lamp, (dotX - gap / 2) * sharp, (dotY - gap / 2) * sharp);
-      }
-      pen.restore();
-    }
+      });
     canvas.dataset.state = moving ? "moving" : "still";
     if (moving) wake();
   };
   const wake = () => {
     if (!frame) frame = requestAnimationFrame(draw);
   };
+  /** Starts moving again after a rest, without counting the rest as one long step. */
+  const stirUp = () => {
+    if (!frame) last = performance.now();
+    wake();
+  };
 
-  const follow = (x: number, y: number) => {
-    if (still.matches) return;
-    const box = canvas.getBoundingClientRect();
-    magnet = { x: x - box.left, y: y - box.top };
-    demo = 0;
-    if (!frame) last = performance.now();
-    wake();
-  };
-  const letGo = () => {
-    magnet = null;
-    if (!frame) last = performance.now();
-    wake();
-  };
-  const on = { passive: true, signal };
-  addEventListener("pointermove", (e) => e.pointerType !== "touch" && follow(e.clientX, e.clientY), on);
-  document.documentElement.addEventListener("pointerleave", letGo, on);
-  // Touch events, not pointer events: those stop as soon as the page scrolls under the finger.
-  for (const type of ["touchstart", "touchmove"] as const) addEventListener(type, (e) => follow(e.touches[0]!.clientX, e.touches[0]!.clientY), on);
-  for (const type of ["touchend", "touchcancel"] as const) addEventListener(type, letGo, on);
+  followMagnet(
+    signal,
+    (x, y) => {
+      if (still.matches) return;
+      const box = canvas.getBoundingClientRect();
+      magnet = { x: x - box.left, y: y - box.top };
+      demo = 0;
+      stirUp();
+    },
+    () => {
+      magnet = null;
+      stirUp();
+    },
+  );
 
   const again = () => {
     layOut();
-    last = performance.now();
-    wake();
+    stirUp();
   };
   let demoTimer = 0;
   const [face] = getComputedStyle(canvas).fontFamily.split(","); // without the stand-in fonts: a missing one would count as a failure
@@ -191,7 +144,6 @@ export function startLostDots(canvas: HTMLCanvasElement, name: string, recolour:
     if (signal.aborted) return;
     began = performance.now();
     again();
-    // The address bar of a phone slides away while scrolling: only a new width or a clearly new height counts.
     let size = [canvas.clientWidth, canvas.clientHeight];
     const watch = new ResizeObserver(() => {
       const next = [canvas.clientWidth, canvas.clientHeight];
@@ -204,12 +156,12 @@ export function startLostDots(canvas: HTMLCanvasElement, name: string, recolour:
     if (matchMedia("(hover: none)").matches && !still.matches)
       demoTimer = window.setTimeout(() => {
         if (magnet) return;
-        demo = last = performance.now();
-        wake();
+        demo = performance.now();
+        stirUp();
       }, HOLD + SWEEP + TURN + 300);
   });
-  addEventListener(recolour, () => dots && (colour(), wake()), { signal });
-  still.addEventListener("change", wake, { signal });
+  addEventListener(recolour, () => dots && again(), { signal });
+  still.addEventListener("change", stirUp, { signal });
 
   return () => {
     events.abort();
@@ -272,7 +224,7 @@ function place(canvas: HTMLCanvasElement, name: string, gap: number, phone: bool
   const four04 = covered(lost);
   const called = covered(title);
 
-  const wide = gap * 2; // the field is looser than the letters
+  const wide = gap * 3; // the field is looser than the letters
   const field: number[] = [];
   const light: number[] = [];
   const start = margin + gap / 2 - Math.ceil(margin / wide) * wide;

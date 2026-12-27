@@ -232,12 +232,12 @@ ul { list-style: none; }
 .grid { --art: 210px; position: relative; display: grid; grid-template-columns: repeat(3, 1fr); }
 .here canvas { display: block; opacity: 0; transition: opacity 0.5s var(--ease); }
 .here[data-lit] canvas { opacity: 1; }
+/* Once touched, the field's canvas draws them all, so lamps can be pushed out of their own picture (stir.ts). */
+.here[data-stirred] :is(.map, .mark, .clock) { opacity: 0; transition: none; }
 .here .field { position: absolute; left: 0; top: calc(-1 * var(--reach, 60px)); pointer-events: none; }
 .here .clock { font-family: var(--display); }
 .cell { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .art { position: relative; display: block; width: 100%; height: var(--art); }
-a.art { transition: opacity 0.35s var(--ease); }
-a.art:hover { opacity: 0.6; }
 .cap { margin-top: var(--s1); font: 300 12px/16px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 .here:not([data-lit]) .ping { display: none; }
 .ping { position: absolute; width: var(--lamp); height: var(--lamp); margin: calc(var(--lamp) / -2) 0 0 calc(var(--lamp) / -2); border-radius: 50%; background: var(--red); }
@@ -656,7 +656,8 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 /* The header scrolls away here: over the dots, the name can't be read. */
 body:has(.lost) .head { position: absolute; }
 /* --above and --below are the room the figures leave for the header and the words. */
-.lost-dots { position: absolute; inset: 0; width: 100%; height: 100%; --above: 72px; --below: 120px; font-family: var(--display); pointer-events: none; }
+.lost-dots { position: absolute; inset: 0; width: 100%; height: 100%; --above: 72px; --below: 120px; font-family: var(--display); pointer-events: none; opacity: 0; transition: opacity 0.4s var(--ease); }
+.lost-dots[data-state] { opacity: 1; }
 .lost .display { position: relative; font-size: clamp(28px, 3vw, 48px); line-height: 1; }
 .lost-home { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; transition: opacity 0.35s var(--ease); }
 .lost-home:hover { opacity: 0.6; }

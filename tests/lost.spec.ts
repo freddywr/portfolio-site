@@ -11,7 +11,7 @@ const ink = (page: Page, x: number, y: number) =>
     (el, [cx, cy]) => {
       const canvas = el as HTMLCanvasElement;
       const k = canvas.width / canvas.clientWidth;
-      const { data } = canvas.getContext("2d")!.getImageData((cx! - 12) * k, (cy! - 12) * k, 24 * k, 24 * k);
+      const { data } = canvas.getContext("2d")!.getImageData((cx! - 9) * k, (cy! - 9) * k, 18 * k, 18 * k);
       let sum = 0;
       for (let i = 3; i < data.length; i += 4) sum += data[i]!;
       return sum / (data.length / 4) / 255;
