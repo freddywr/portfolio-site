@@ -14,7 +14,7 @@ const middle = (el: Locator) =>
   });
 /** Waits until the lozenges have fallen and come to rest: 3 to 7 seconds, and up to 14 on a machine four times slower. */
 const settled = async (page: Page) => {
-  const places = () => page.locator(".loz").evaluateAll((all) => all.map((el) => (el as HTMLElement).style.transform.replace(/\.\d+/g, "")).join());
+  const places = () => page.locator(".loz").evaluateAll((all) => all.map((el) => (el as HTMLElement).style.transform).join()); // to the last decimal: one that is slowly tipping over isn't at rest
   let before = "";
   await expect(async () => {
     const now = await places();
