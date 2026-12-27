@@ -247,19 +247,19 @@ ul { list-style: none; }
 .pulse { opacity: 0; transform-box: fill-box; transform-origin: center; animation: ping 2s ease-out infinite; }
 @keyframes ping { from { transform: scale(0.294); opacity: 0.7; } to { transform: none; opacity: 0; } }
 @media (max-width: 600px) {
-  .here { --land: 18px; scroll-margin-top: 190px; }
+  .here { --land: 12px; scroll-margin-top: 190px; }
   .grid { --art: 132px; grid-template-columns: repeat(2, 1fr); }
   .cell:last-child { display: none; } /* no clock on phones (Fred, 26 Dec) */
   .cap { font-size: 9.5px; line-height: 13px; letter-spacing: 0.02em; }
 }
 
 /* ---- Brand logos: one colour, drifting slowly ---- */
-.logos { margin-top: calc(var(--s6) - 4px); overflow: hidden; }
-.logos ul { display: flex; align-items: center; width: max-content; animation: slide 235s linear infinite; }
+.logos { margin-top: calc(var(--s6) - 4px); }
+.logos ul { display: flex; align-items: center; width: max-content; animation: slide 290s linear infinite; }
 .logos li { --tall: 64px; flex: none; display: flex; align-items: center; height: var(--tall); padding-right: 144px; opacity: 0.75; transition: opacity 0.35s var(--ease); }
 .logos li:hover { opacity: 1; }
 .logos .display { font-size: 59px; line-height: 1; white-space: nowrap; }
-.logos img { display: block; width: auto; height: calc(var(--tall) * var(--size)); }
+.logos img { display: block; width: auto; height: calc(var(--tall) * var(--size)); pointer-events: none; } /* or a pull would pick up the picture */
 [data-theme="light"] .logos img { filter: invert(1); }
 @media (max-width: 600px) {
   .logos li { --tall: 46px; padding-right: 80px; }
@@ -607,9 +607,9 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 
 /* ---- Testimonials: one slow sideways strip, out to both edges of the screen ---- */
 .testimonials { padding-top: var(--s6); }
-.slider { overflow: hidden; padding-left: var(--margin); cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.slider.held { cursor: grabbing; }
-.slider:focus-visible { outline-offset: -2px; }
+:is(.slider, .logos) { overflow: hidden; padding-left: var(--margin); cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+:is(.slider, .logos).held { cursor: grabbing; }
+:is(.slider, .logos):focus-visible { outline-offset: -2px; }
 /* Two shared rows, quotes and names, so every line and name sits level however long the quote is (Fred, 22 Dec). */
 .strip { display: grid; grid-template-rows: auto auto; grid-auto-flow: column; width: max-content; animation: slide 90s linear infinite; }
 .strip figure { grid-row: span 2; display: grid; grid-template-rows: subgrid; width: 359px; margin-right: var(--s4); font-size: 13px; line-height: 20px; }
@@ -620,7 +620,7 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .strip small { display: block; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
 @keyframes slide { to { transform: translateX(-50%); } }
 @media (max-width: 600px) { .strip figure { width: 300px; margin-right: 32px; } }
-@media (prefers-reduced-motion: reduce) { .slider { overflow-x: auto; touch-action: auto; cursor: auto; } .strip figure[aria-hidden] { display: none; } }
+@media (prefers-reduced-motion: reduce) { :is(.slider, .logos) { overflow-x: auto; touch-action: auto; cursor: auto; } :is(.strip figure, .logos li)[aria-hidden] { display: none; } }
 
 /* ---- Footer: the title is the last thing on the page, and the lozenges fall on and around its letters (pit.ts) ---- */
 /* --room is what the pile of lozenges sits in, between the testimonials and the title. */
@@ -654,8 +654,9 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
   .loz.even { width: 64px; height: 64px; }
 }
 @media (max-width: 600px) {
-  /* The last size keeps the title clear of the copyright on the smallest phones. Below it, 48px of bare page: the screen's round corners cut into it (Fred, 27 Dec). */
-  .foot { --big: min(76px, 18.4vw, (100vw - 88px) / 4.21); --room: 176px; padding-bottom: calc(var(--s4) - var(--big) * 0.1325); }
+  /* The last size keeps the title clear of the copyright on the smallest phones. Below it, 48px of bare page, clear of the screen's round corners,
+     and 68px more, because Chrome's toolbar on an iPhone covers that much of the page's end (Fred, 27 Dec; measured on Fred's screenshots). */
+  .foot { --big: min(76px, 18.4vw, (100vw - 88px) / 4.21); --room: 176px; padding-bottom: calc(var(--s4) + 68px - var(--big) * 0.1325); }
   .say { width: 78px; font-size: 10px; line-height: 13px; letter-spacing: 0.02em; }
   .say .year { display: block; } /* on its own line, or it widens the first one and touches the title */
   .loz { padding: 9px 16px 7px; font-size: 28px; }

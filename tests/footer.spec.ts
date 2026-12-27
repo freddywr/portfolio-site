@@ -3,6 +3,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { site } from "../content/site";
 import { lateReports, open } from "./helpers";
 
+test.describe.configure({ timeout: 60_000 }); // some tests wait for the lozenges more than once
+
 const foot = (page: Page) => page.getByRole("contentinfo");
 const toFoot = (page: Page) => page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
 const middle = (el: Locator) =>
@@ -10,7 +12,7 @@ const middle = (el: Locator) =>
     const { left, top, width, height } = node.getBoundingClientRect();
     return { x: left + width / 2, y: top + height / 2 };
   });
-/** Waits until the lozenges have fallen and come to rest. */
+/** Waits until the lozenges have fallen and come to rest: 3 to 7 seconds, and up to 14 on a machine four times slower. */
 const settled = async (page: Page) => {
   const places = () => page.locator(".loz").evaluateAll((all) => all.map((el) => (el as HTMLElement).style.transform.replace(/\.\d+/g, "")).join());
   let before = "";
@@ -19,7 +21,7 @@ const settled = async (page: Page) => {
     const same = now === before && !now.includes(", -"); // none still above the screen
     before = now;
     expect(same).toBe(true);
-  }).toPass({ intervals: [400], timeout: 12_000 });
+  }).toPass({ intervals: [400], timeout: 20_000 });
 };
 
 test("the big last line copies the email address, and nothing is a mail link", async ({ page, context }) => {
@@ -224,7 +226,7 @@ for (const width of [320, 390, 1000, 1440]) {
     });
     expect(Math.abs(found.apart)).toBeLessThanOrEqual(1);
     expect(found.below).toBeLessThanOrEqual(26); // nothing under it but the page margin
-    if (width <= 600) expect(Math.abs(found.lift - 48)).toBeLessThanOrEqual(2); // clear of the screen's round corners (Fred, 27 Dec)
+    if (width <= 600) expect(Math.abs(found.lift - 116)).toBeLessThanOrEqual(2); // 48px clear of the 68px that Chrome's toolbar covers on an iPhone (Fred, 27 Dec)
     expect(found.clear).toBeGreaterThanOrEqual(8);
     expect(found.inside).toBeGreaterThanOrEqual(12);
     expect(found.sideways).toBeLessThanOrEqual(0);

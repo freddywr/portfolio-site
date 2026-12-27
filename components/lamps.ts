@@ -6,7 +6,6 @@
  * - Behind them is a field of very faint lamps that fades away above and below.
  */
 
-const STORM = "M60 0L0 60h32.6v39.4L92.5 39.5H60zM147.6 0v39.6H108v20.8h39.6V100h20.8V60.4H208V39.6h-39.6V0zM267.8 0L228 39.6V100h20.7V60.4h38.1V100h20.7V39.6z";
 const HOME = { lon: -3.18, lat: 51.48 }; // Cardiff
 const RAD = Math.PI / 180;
 
@@ -15,8 +14,8 @@ type Phone = boolean;
 const spacing = (phone: Phone) => Math.max(devicePixelRatio < 1.5 ? 3 : 4, Math.round((phone ? 1.6 : 2) * devicePixelRatio)) / devicePixelRatio;
 /** Screen pixels drawn for each pixel of the page. Ordinary screens get twice as many, for smoother dots. */
 const detail = () => (devicePixelRatio < 1.5 ? 2 : 1) * devicePixelRatio;
-/** How far the faint field reaches past the pictures, above and below. Phones get a longer way to fade: over a short one the field looked like a lighter band. */
-const reach = (phone: Phone) => (phone ? 80 : 60);
+/** How far the faint field reaches past the pictures, above and below. */
+const reach = (phone: Phone) => (phone ? 32 : 60);
 
 // ---- the world: 1440 x 720 pixels, black sea, grey land, white UK (Natural Earth, public domain) ----
 const WIDE = 1440;
@@ -96,18 +95,14 @@ export class Board {
     pen.globalCompositeOperation = "source-over";
   }
 
-  private glow = { most: 0, over: 1 };
-  /** How bright the faint lamps are, 0 to 1, `down` the field from its top (0) to its bottom (1). */
-  private readonly dim = (down: number) => this.glow.most * ease((1 - Math.abs(down - 0.5) * 2) / this.glow.over);
-  /** The same for one row of them. */
-  readonly faint = (row: number) => this.dim((row + 0.5) / this.rows);
+  /** How bright the faint lamps of a row are, 0 to 1. */
+  readonly faint = (row: number) => 0.1 * ease((1 - Math.abs((row + 0.5) / this.rows - 0.5) * 2) / 0.75);
 
   /** The lamps that are off: barely there in the middle, nothing by the top and bottom. */
-  drawField(phone: Phone) {
-    this.glow = phone ? { most: 0.06, over: 1 } : { most: 0.1, over: 0.75 };
+  drawField() {
     const { pen, canvas } = this;
     const fade = pen.createLinearGradient(0, 0, 0, canvas.height);
-    for (let i = 0; i <= 20; i++) fade.addColorStop(i / 20, `rgba(0, 0, 0, ${this.dim(i / 20)})`);
+    for (let i = 0; i <= 20; i++) fade.addColorStop(i / 20, `rgba(0, 0, 0, ${0.1 * ease((1 - Math.abs(i / 20 - 0.5) * 2) / 0.75)})`);
     pen.clearRect(0, 0, canvas.width, canvas.height);
     pen.fillStyle = fade;
     pen.fillRect(0, 0, canvas.width, canvas.height);
@@ -130,13 +125,33 @@ export class Board {
     });
   }
 
-  /** As tall as the figures beside it, so the two read as one row. */
+  /**
+   * Storm + Shelter's bolt, plus and house, as tall as the figures beside them so they read as one row.
+   * Each is built from whole lamps: blown up from the logo's own outline, its edges fell between lamps, and the plus and the house
+   * came out lopsided (Fred, 27 Dec 2026). A bar is a fifth of the height, and the plus has an arm of the same length on every side.
+   */
   drawMark(phone: Phone) {
-    this.drawShape((pen) => {
-      const k = Math.min((phone ? 48 : 122) / this.p, (this.cols * 0.82) / 3.08) / 100;
-      pen.scale(k, k);
-      pen.translate(-154, -50);
-      pen.fill(new Path2D(STORM));
+    const { cols, rows, p } = this;
+    const about = Math.min((phone ? 48 : 122) / p, (cols * 0.82) / 3.08);
+    const bar = Math.round(about * 0.208);
+    const arm = Math.round((about - bar) / 2);
+    const tall = arm * 2 + bar;
+    const low = arm + bar; // where the bar of the plus ends
+    const tail = Math.round(tall * 0.326);
+    const bolt = low + tail;
+    const house = arm * 2 + 1; // an odd number, so the roof ends in one lamp
+    const plusAt = bolt + Math.round(tall * 0.155);
+    const houseAt = plusAt + tall + Math.round(tall * 0.2);
+    const [left, top] = [Math.round((cols - houseAt - house) / 2), Math.round((rows - tall) / 2)];
+    const between = (n: number, from: number, to: number) => n >= from && n < to;
+    this.light((col, row) => {
+      const [x, y] = [col - left, row - top];
+      if (!between(y, 0, tall)) return 0;
+      if (between(x, 0, bolt)) return between(x + y + 1, low, bolt + tall - low + 1) && (x < low || y >= arm) && (x >= tail || y < low) ? 1 : 0;
+      if (between(x, plusAt, plusAt + tall)) return between(x - plusAt, arm, low) || between(y, arm, low) ? 1 : 0;
+      const across = x - houseAt;
+      if (!between(across, 0, house) || Math.abs(across - arm) > y) return 0;
+      return y < low || !between(across, bar, house - bar) ? 1 : 0;
     });
   }
 
@@ -153,20 +168,14 @@ export class Board {
     });
   }
 
-  /**
-   * On computers the land runs off the left of the screen and fades out on its other sides. Phones look closer, at Europe, with the UK
-   * above its name, and the land fades to an oval: with straight sides it looked cut out. Returns where Cardiff is, in pixels.
-   */
+  /** The land runs off the left of the screen and fades out on its other sides. On phones it fades on the left too, or bits of Canada stick to the edge. Returns where Cardiff is, in pixels. */
   drawMap(world: World, phone: Phone) {
     const { cols, rows, p } = this;
     const [width, height] = [cols * p, rows * p];
-    const degrees = (phone ? 120 : 224) / width; // that one pixel covers
+    const degrees = (phone ? 150 : 224) / width; // that one pixel covers
     const top = mercator(71);
-    const middle = phone ? 2 : 8;
-    const seen = (x: number, y: number) =>
-      phone
-        ? ease((1 - Math.hypot((x / width) * 2 - 1, (y / height) * 2 - 1)) / 0.5)
-        : ease(y / 40) * ease((width - x) / 110) * ease((height - y) / 70);
+    const middle = 8;
+    const fade = phone ? { left: 50, top: 24, right: 50, bottom: 40 } : { left: 0, top: 40, right: 110, bottom: 70 };
     // Each lamp looks at nine points around it, so thin coasts and islands are not lost.
     const around = [-1, 0, 1].map((n) => (n * p * degrees) / 3);
     const lats = Array.from({ length: rows }, (_, row) => around.map((d) => latitude(top - (row + 0.5) * p * degrees + d)));
@@ -175,7 +184,6 @@ export class Board {
     this.light((col, row) => {
       const [x, y] = [(col + 0.5) * p, (row + 0.5) * p];
       const lon = (x - width / 2) * degrees + middle;
-      if (phone && lon < -30) return 0; // a sliver of Greenland, on its own at the edge, looked like a mistake
       let land = 0;
       let uk = 0;
       for (const d of around)
@@ -185,7 +193,7 @@ export class Board {
           if (found === 2) uk++;
         }
       if (uk > 3) return 1;
-      return land > 4 ? 0.45 * seen(x, y) : 0;
+      return land > 4 ? 0.45 * ease(x / fade.left) * ease(y / fade.top) * ease((width - x) / fade.right) * ease((height - y) / fade.bottom) : 0;
     });
     const onLamp = (v: number) => (Math.floor(v / p) + 0.5) * p;
     return { x: onLamp((HOME.lon - middle) / degrees + width / 2), y: onLamp((top - mercator(HOME.lat)) / degrees) };

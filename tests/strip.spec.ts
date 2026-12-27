@@ -14,7 +14,7 @@ for (const theme of ["dark", "light"] as const) {
       await page.waitForTimeout(800); // the last film's title has faded in
       const box = (selector: string) => page.locator(selector).first().evaluate((el) => ({ top: el.getBoundingClientRect().top + scrollY, bottom: el.getBoundingClientRect().bottom + scrollY }));
       const phone = width <= 600;
-      const land = (await box(".here .map")).top + (phone ? 18 : 20); // half way through the land's fade, where the eye first meets it
+      const land = (await box(".here .map")).top + (phone ? 12 : 20); // half way through the land's fade, where the eye first meets it
       const logos = await box(".logos li");
       const gaps = [land - (await ink(page, ".film.last .title")).base, logos.top - (await ink(page, ".cap")).base, (await ink(page, ".filter-btn")).top - logos.bottom];
       for (const gap of gaps) expect(Math.abs(gap - (phone ? 96 : 160))).toBeLessThanOrEqual(2);
@@ -78,9 +78,8 @@ for (const width of [320, 390, 1000, 1440, 2560]) {
       const apart = parseFloat(getComputedStyle(strip.querySelector(".ping")!).getPropertyValue("--dot")) * sharp;
       const around = Math.round(apart * 1.5);
       const lamp = map.getContext("2d")!.getImageData(Math.round(x * sharp) - around, Math.round(y * sharp) - around, around * 2, around * 2).data;
-      const [span, middle] = innerWidth <= 600 ? [120, 2] : [224, 8];
-      const degrees = span! / at!.width;
-      return { bright: Math.max(...lamp.filter((_, i) => i % 4 === 3)), east: (x - at!.width / 2) * degrees + middle!, lamp: 4 * degrees };
+      const degrees = (innerWidth <= 600 ? 150 : 224) / at!.width;
+      return { bright: Math.max(...lamp.filter((_, i) => i % 4 === 3)), east: (x - at!.width / 2) * degrees + 8, lamp: 4 * degrees };
     });
     expect(found.bright).toBeGreaterThan(200);
     expect(Math.abs(found.east - -3.18)).toBeLessThanOrEqual(found.lamp); // degrees east: within a lamp of Cardiff
@@ -158,6 +157,62 @@ test("the lamps make way for the mouse or a finger, come back, and never hold up
   if (isMobile) await finger("touchend");
   else await page.mouse.move(x, 5);
   await expect.poll(lit).toBeCloseTo(before, 1);
+});
+
+for (const [width, sharp] of [[320, 2], [390, 3], [402, 3], [430, 3], [820, 2], [1000, 1], [1440, 1], [1440, 2], [1920, 1.25]] as const) {
+  test(`the plus is a perfect cross and the house is even at ${width}px, ${sharp}x`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, deviceScaleFactor: sharp });
+    const page = await context.newPage();
+    await page.goto("/");
+    await jumpTo(page, ".here", 200);
+    await expect(page.locator(".here")).toHaveAttribute("data-lit");
+    // The three shapes as rows of X and dots, one for each lamp.
+    const shapes = await page.locator(".here .mark").evaluate((mark: HTMLCanvasElement) => {
+      const { width: w, height: h } = mark;
+      const { data } = mark.getContext("2d")!.getImageData(0, 0, w, h);
+      const lit = (x: number, y: number) => data[(Math.floor(y) * w + Math.floor(x)) * 4 + 3]! > 128;
+      // How wide a lamp is: the shortest run of lit pixels and the gap after it, along the first lit row with two lamps or more.
+      let each = 0;
+      for (let y = 0; y < h && !each; y++) {
+        const starts: number[] = [];
+        for (let x = 1; x < w; x++) if (lit(x, y) && !lit(x - 1, y)) starts.push(x);
+        const gaps = starts.slice(1).map((x, i) => x - starts[i]!);
+        if (gaps.length > 6) each = Math.min(...gaps);
+      }
+      const rows = Array.from({ length: Math.round(h / each) }, (_, row) => Array.from({ length: Math.round(w / each) }, (_, col) => lit((col + 0.5) * each, (row + 0.5) * each)));
+      const used = rows[0]!.map((_, col) => rows.some((row) => row[col]));
+      const found: string[][] = [];
+      for (let col = 0; col < used.length; col++) {
+        if (!used[col] || used[col - 1]) continue;
+        let end = col;
+        while (used[end]) end++;
+        found.push(rows.filter((row) => row.some(Boolean)).map((row) => row.slice(col, end).map((on) => (on ? "X" : ".")).join("")));
+      }
+      return found;
+    });
+    expect(shapes).toHaveLength(3);
+    const [bolt, plus, house] = shapes as [string[], string[], string[]];
+    const mirrored = (shape: string[]) => shape.map((row) => [...row].reverse().join(""));
+    const turned = (shape: string[]) => shape[0]!.split("").map((_, col) => shape.map((row) => row[col]).join(""));
+    expect(plus).toEqual(mirrored(plus));
+    expect(plus).toEqual(turned(plus)); // the same standing up as lying down
+    expect(house).toEqual(mirrored(house));
+    expect(bolt).toEqual(mirrored(bolt).reverse()); // the same upside down
+    await context.close();
+  });
+}
+
+test("the logos wait at the first one until they are seen, and start with Fred's four", async ({ page }) => {
+  expect(brands.slice(0, 4).map(({ name }) => name)).toEqual(["Autotrader", "Fender", "Amazon", "Urban Outfitters"]); // Fred, 27 Dec
+  await page.goto("/");
+  await expect(page.locator(".logos")).toHaveAttribute("tabindex", "0");
+  await page.waitForTimeout(1500);
+  const first = () => page.locator(".logos li").first().evaluate((li) => li.getBoundingClientRect().left - parseFloat(getComputedStyle(li.closest(".logos")!).paddingLeft));
+  expect(await first()).toBe(0);
+  await jumpTo(page, ".logos", 300);
+  await page.waitForTimeout(1000);
+  expect(await first()).toBe(0); // long enough to be seen
+  await expect.poll(first).toBeLessThan(0);
 });
 
 test("every brand logo loads, and is read out once", async ({ page }) => {

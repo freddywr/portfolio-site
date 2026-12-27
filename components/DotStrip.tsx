@@ -93,13 +93,13 @@ function drawStrip(strip: HTMLElement) {
     return [
       () => {
         field.size(all, rows + past * 2, p);
-        field.drawField(phone.matches);
+        field.drawField();
       },
       () => {
         map.size(cols[0]!, rows, p);
         const home = map.drawMap(land, phone.matches);
         Object.assign(pin.style, { left: `${home.x}px`, top: `${home.y}px` });
-        pin.style.setProperty("--dot", `${phone.matches ? 5 : Math.max(3, p)}px`);
+        pin.style.setProperty("--dot", `${Math.max(3, p)}px`);
       },
       () => {
         mark.size(cols[1]!, rows, p);
