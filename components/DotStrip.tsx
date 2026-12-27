@@ -22,7 +22,10 @@ export function DotStrip() {
         <div className="cell">
           <div className="art">
             <canvas className="map" role="img" aria-label="Map showing the UK" />
-            <i className="ping" aria-hidden="true" />
+            <svg className="ping" viewBox="-17 -17 34 34" aria-hidden="true">
+              <circle className="pulse" r="17" />
+              <circle r="5" />
+            </svg>
           </div>
           <p className="cap">{place}</p>
         </div>
@@ -47,7 +50,7 @@ export function DotStrip() {
 function drawStrip(strip: HTMLElement) {
   const find = <T extends HTMLElement>(name: string) => strip.querySelector<T>(name)!;
   const grid = find(".grid");
-  const pin = find(".ping");
+  const pin = strip.querySelector<SVGSVGElement>(".ping")!;
   const [field, map, mark, clock] = [".field", ".map", ".mark", ".clock"].map((name) => new Board(find<HTMLCanvasElement>(name))) as [Board, Board, Board, Board];
   const phone = matchMedia("(max-width: 600px)");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -96,7 +99,7 @@ function drawStrip(strip: HTMLElement) {
         map.size(cols[0]!, rows, p);
         const home = map.drawMap(land, phone.matches);
         Object.assign(pin.style, { left: `${home.x}px`, top: `${home.y}px` });
-        pin.style.setProperty("--lamp", `${Math.max(3, p)}px`);
+        pin.style.setProperty("--dot", `${Math.max(3, p)}px`);
       },
       () => {
         mark.size(cols[1]!, rows, p);

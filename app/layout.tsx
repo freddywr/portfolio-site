@@ -21,7 +21,14 @@ export const metadata: Metadata = {
   description: site.description,
   metadataBase: new URL(site.url),
   alternates: { canonical: "./" }, // each page names its own address, so Google never lists the vercel.app copy
-  openGraph: { type: "website", siteName: site.name, locale: "en_GB", url: "./" },
+  openGraph: {
+    type: "website",
+    siteName: site.name,
+    locale: "en_GB",
+    url: "./",
+    // Apple Messages plays this in the link's preview: the share picture's F, built by falling dots. WhatsApp shows the picture (opengraph-image.png).
+    videos: [{ url: `${site.url}/share/f.mp4`, type: "video/mp4", width: 1200, height: 630 }],
+  },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };

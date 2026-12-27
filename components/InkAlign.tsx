@@ -8,7 +8,7 @@ import { useEffect } from "react";
  * so each first letter is drawn off-screen, its first inked column is found, and the title is pulled left
  * by that much. See docs/LESSONS.md. Runs on load and resize; call it for titles that appear later.
  */
-export function alignInk() {
+export function alignInk(within: ParentNode = document) {
   const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   if (!ctx) return;
   const { canvas } = ctx;
@@ -27,7 +27,7 @@ export function alignInk() {
       for (let y = 0; y < side; y++) if ((data[(y * side + x) * 4 + 3] ?? 0) > 90) return x - origin;
     return 0;
   };
-  document.querySelectorAll<HTMLElement>("[data-ink]").forEach((el) => {
+  within.querySelectorAll<HTMLElement>("[data-ink]").forEach((el) => {
     el.style.marginLeft = `${-inkOffset(el)}px`;
   });
 }
@@ -41,7 +41,7 @@ export function InkAlign() {
       clearTimeout(timer);
       timer = window.setTimeout(alignInk, 100);
     };
-    void document.fonts.ready.then(alignInk);
+    void document.fonts.ready.then(() => alignInk());
     addEventListener("resize", onResize);
     return () => {
       clearTimeout(timer);

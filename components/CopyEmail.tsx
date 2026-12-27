@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { copyText } from "./copyText";
 
 type Props = { email: string; label: string; done: string; className?: string };
 
@@ -11,10 +12,7 @@ export function CopyEmail({ email, label, done, className }: Props) {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const copy = async () => {
-    const copied = await navigator.clipboard.writeText(email).then(
-      () => true,
-      () => false,
-    );
+    const copied = await copyText(email);
     setStatus(copied ? "copied" : "failed");
     clearTimeout(timer.current);
     // If the browser refuses to copy, show the address for longer so it can be selected by hand.

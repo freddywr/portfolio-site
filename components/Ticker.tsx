@@ -2,16 +2,17 @@
 
 import { useEffect, useRef } from "react";
 
-type Props = { className: string; label: string; children: React.ReactNode; drag?: boolean };
+type Props = { className: string; label: string; children: React.ReactNode; drag?: boolean; fromStart?: boolean };
 
 /**
  * A strip that drifts forever. Its content is there twice, and the CSS moves it by exactly half.
  * Under a mouse it eases down to a crawl, but never stops (Fred, 21 Dec).
  * With `drag` it can also be held, pulled sideways and flicked, by mouse, finger or arrow keys (Fred, 26 Dec).
+ * With `fromStart` it sets off from its beginning the moment it is seen, so its first things are the first ones seen (Fred, 27 Dec).
  */
-export function Ticker({ className, label, children, drag }: Props) {
+export function Ticker({ className, label, children, drag, fromStart }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => (box.current ? drift(box.current, drag) : undefined), [drag]);
+  useEffect(() => (box.current ? drift(box.current, drag, fromStart) : undefined), [drag, fromStart]);
   return (
     // With reduced motion the one you can pull stands still and scrolls by hand, so the keyboard must reach it either way.
     <div className={className} role="group" aria-label={label} tabIndex={drag ? 0 : undefined} ref={box}>
@@ -20,7 +21,7 @@ export function Ticker({ className, label, children, drag }: Props) {
   );
 }
 
-function drift(box: HTMLElement, drag = false) {
+function drift(box: HTMLElement, drag = false, fromStart = false) {
   const strip = box.firstElementChild as HTMLElement | null;
   const move = strip?.getAnimations()[0];
   if (!strip || !move) return; // reduced motion: it stands still
@@ -55,6 +56,17 @@ function drift(box: HTMLElement, drag = false) {
     last = performance.now();
     frame = requestAnimationFrame(step);
   };
+
+  const seen = new IntersectionObserver((entries) => {
+    if (!entries.at(-1)?.isIntersecting) return; // the last one: a busy page gets several at once
+    seen.disconnect();
+    move.play();
+  });
+  if (fromStart) {
+    move.pause();
+    move.currentTime = 0;
+    seen.observe(box);
+  }
 
   box.addEventListener("pointerenter", ({ pointerType }) => {
     if (pointerType !== "mouse") return;
@@ -106,6 +118,7 @@ function drift(box: HTMLElement, drag = false) {
   }
   return () => {
     events.abort();
+    seen.disconnect();
     cancelAnimationFrame(frame);
   };
 }

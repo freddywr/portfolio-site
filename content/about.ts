@@ -61,20 +61,27 @@ export const agencies: Brand[] = [
   { name: "282", logo: { src: "/about/agencies/282.webp", width: 57, height: 56 } },
 ];
 
+/** Every logo from the home page's strip is in here too (Fred, 27 Dec). */
 export const clients: Brand[] = [
+  { name: "Amazon", logo: { src: "/logos/amazon.svg", width: 603, height: 182 } },
+  { name: "Fender", logo: { src: "/logos/fender.svg", width: 295, height: 108 } },
   { name: "Butcombe Brewing Co.", logo: { src: "/about/clients/butcombe-brewing-co.webp", width: 274, height: 140 } },
   { name: "Jake Isaac", logo: { src: "/about/clients/jake-isaac.webp", width: 280, height: 140 } },
+  { name: "Visit Wales", logo: { src: "/logos/visit-wales-dragon.webp", width: 708, height: 188 } },
   { name: "Oldham Athletic", logo: { src: "/about/clients/oldham-athletic.svg", width: 58, height: 140 } },
   { name: "Lo Bros", logo: { src: "/about/clients/lo-bros.webp", width: 215, height: 140 } },
   { name: "Flybe", logo: { src: "/about/clients/flybe.webp", width: 280, height: 116 } },
   { name: "Toast Brewing", logo: { src: "/about/clients/toast-brewing.svg", width: 234, height: 140 } },
+  { name: "Autotrader", logo: { src: "/logos/autotrader.svg", width: 312, height: 40 } },
   { name: "Pinkster Gin", logo: { src: "/about/clients/pinkster-gin.webp", width: 280, height: 88 } },
   { name: "EveryYouth", logo: { src: "/about/clients/everyyouth.webp", width: 280, height: 40 } },
   { name: "Godfathers Rugby", logo: { src: "/about/clients/godfathers-rugby.webp", width: 151, height: 140 } },
+  { name: "Bart", logo: { src: "/logos/bart.webp", width: 725, height: 388 } },
   { name: "Young Lives vs Cancer", logo: { src: "/about/clients/young-lives-vs-cancer.webp", width: 266, height: 140 } },
   { name: "Theta", logo: { src: "/about/clients/theta.webp", width: 280, height: 102 } },
   { name: "Birmingham Airport", logo: { src: "/about/clients/birmingham-airport.svg", width: 280, height: 86 } },
   { name: "NoFit State Circus", logo: { src: "/about/clients/nofit-state-circus.webp", width: 280, height: 105 } },
+  { name: "Lily O'Brien's", logo: { src: "/logos/lily-obriens.svg", width: 540, height: 163 } },
   { name: "Oak Furnitureland", logo: { src: "/about/clients/oak-furnitureland.webp", width: 216, height: 140 } },
   { name: "Burlesque", logo: { src: "/about/clients/burlesque.webp", width: 280, height: 36 } },
   { name: "Most Wanted", logo: { src: "/about/clients/most-wanted.webp", width: 119, height: 140 } },
@@ -83,7 +90,6 @@ export const clients: Brand[] = [
   { name: "Breakbulk Europe", logo: { src: "/about/clients/breakbulk-europe.webp", width: 280, height: 119 } },
   { name: "VX3", logo: { src: "/about/clients/vx3.webp", width: 198, height: 140 } },
   { name: "Hyve", logo: { src: "/about/clients/hyve.svg", width: 140, height: 140 } },
-  { name: "Motionhouse", logo: { src: "/about/clients/motionhouse.webp", width: 280, height: 60 } },
   { name: "Neek Supplements", logo: { src: "/about/clients/neek-supplements.webp", width: 245, height: 140 } },
 ];
 
