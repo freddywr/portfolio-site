@@ -14,7 +14,7 @@ for (const theme of ["dark", "light"] as const) {
       await page.waitForTimeout(800); // the last film's title has faded in
       const box = (selector: string) => page.locator(selector).first().evaluate((el) => ({ top: el.getBoundingClientRect().top + scrollY, bottom: el.getBoundingClientRect().bottom + scrollY }));
       const phone = width <= 600;
-      const land = (await box(".here .map")).top + (phone ? 12 : 20); // half way through the land's fade, where the eye first meets it
+      const land = (await box(".here .map")).top + (phone ? 18 : 20); // half way through the land's fade, where the eye first meets it
       const logos = await box(".logos li");
       const gaps = [land - (await ink(page, ".film.last .title")).base, logos.top - (await ink(page, ".cap")).base, (await ink(page, ".filter-btn")).top - logos.bottom];
       for (const gap of gaps) expect(Math.abs(gap - (phone ? 96 : 160))).toBeLessThanOrEqual(2);
@@ -75,11 +75,12 @@ for (const width of [320, 390, 1000, 1440, 2560]) {
       const [x, y] = [pin!.left + pin!.width / 2 - at!.left, pin!.top + pin!.height / 2 - at!.top];
       const sharp = map.width / at!.width;
       // The lamp under the dot and the ones around it: the dot covers its own, which can be a grey one on the coast.
-      const apart = parseFloat(getComputedStyle(strip.querySelector(".ping")!).getPropertyValue("--lamp")) * sharp;
+      const apart = parseFloat(getComputedStyle(strip.querySelector(".ping")!).getPropertyValue("--dot")) * sharp;
       const around = Math.round(apart * 1.5);
       const lamp = map.getContext("2d")!.getImageData(Math.round(x * sharp) - around, Math.round(y * sharp) - around, around * 2, around * 2).data;
-      const degrees = (innerWidth <= 600 ? 150 : 224) / at!.width;
-      return { bright: Math.max(...lamp.filter((_, i) => i % 4 === 3)), east: (x - at!.width / 2) * degrees + 8, lamp: 4 * degrees };
+      const [span, middle] = innerWidth <= 600 ? [120, 2] : [224, 8];
+      const degrees = span! / at!.width;
+      return { bright: Math.max(...lamp.filter((_, i) => i % 4 === 3)), east: (x - at!.width / 2) * degrees + middle!, lamp: 4 * degrees };
     });
     expect(found.bright).toBeGreaterThan(200);
     expect(Math.abs(found.east - -3.18)).toBeLessThanOrEqual(found.lamp); // degrees east: within a lamp of Cardiff

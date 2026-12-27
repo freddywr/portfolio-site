@@ -31,9 +31,10 @@ export const menu = [
 export const brands: { name: string; logo?: { src: string; width: number; height: number }; size?: number }[] = [
   { name: "Amazon", logo: { src: "/logos/amazon.svg", width: 603, height: 182 }, size: 0.62 },
   { name: "Fender", logo: { src: "/logos/fender.svg", width: 295, height: 108 }, size: 0.8 },
-  { name: "Visit Wales", logo: { src: "/logos/visit-wales.webp", width: 599, height: 480 }, size: 1 },
+  { name: "Visit Wales", logo: { src: "/logos/visit-wales-dragon.webp", width: 708, height: 188 }, size: 0.8 },
   { name: "Autotrader", logo: { src: "/logos/autotrader.svg", width: 156, height: 20 }, size: 0.5 },
   { name: "Urban Outfitters", logo: { src: "/logos/urban-outfitters.svg", width: 2420, height: 264 }, size: 0.36 },
   { name: "Oak Furnitureland", logo: { src: "/logos/oak-furnitureland.webp", width: 216, height: 140 }, size: 0.92 },
-  { name: "Bart" }, // Fred is sending the logo
+  { name: "Bart", logo: { src: "/logos/bart.webp", width: 725, height: 388 }, size: 1 },
+  { name: "Lily O'Brien's", logo: { src: "/logos/lily-obriens.svg", width: 540, height: 163 }, size: 0.9 },
 ];

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { about, awards, clients, experience, testimonials } from "../content/about";
-import { site } from "../content/site";
+import { brands, site } from "../content/site";
 import { goTo } from "./helpers";
 
 const strips = [".climber.one ul", ".climber.two ul", ".strip", ".logos ul"];
@@ -19,6 +19,7 @@ test("the header goes to About, which holds the current job, clients and testimo
   for (const { name } of clients) await expect(section.locator(".c-clients").getByAltText(name, { exact: true })).toBeAttached();
   // Everything in a strip is there twice so it can loop, but is read out once.
   await expect(section.locator(".c-clients li:not([aria-hidden])")).toHaveCount(clients.length);
+  for (const { name } of brands) expect(clients.filter((client) => client.name === name), `${name}, from the home strip, is here once`).toHaveLength(1); // Fred, 27 Dec
   await expect(page.locator(".strip figure:not([aria-hidden])")).toHaveCount(testimonials.length);
 });
 

@@ -216,6 +216,7 @@ for (const width of [320, 390, 1000, 1440]) {
       return {
         apart: baseline(".foot .big") - baseline(".say"),
         below: document.documentElement.scrollHeight - (foot!.bottom + scrollY),
+        lift: document.documentElement.scrollHeight - (baseline(".foot .big") + scrollY),
         clear: words(".say").left - words(".foot .big").right,
         sideways: document.documentElement.scrollWidth - innerWidth,
         inside: innerWidth - small!.right,
@@ -223,6 +224,7 @@ for (const width of [320, 390, 1000, 1440]) {
     });
     expect(Math.abs(found.apart)).toBeLessThanOrEqual(1);
     expect(found.below).toBeLessThanOrEqual(26); // nothing under it but the page margin
+    if (width <= 600) expect(Math.abs(found.lift - 48)).toBeLessThanOrEqual(2); // clear of the screen's round corners (Fred, 27 Dec)
     expect(found.clear).toBeGreaterThanOrEqual(8);
     expect(found.inside).toBeGreaterThanOrEqual(12);
     expect(found.sideways).toBeLessThanOrEqual(0);

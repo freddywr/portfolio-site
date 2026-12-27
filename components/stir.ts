@@ -26,7 +26,7 @@ export class Stir {
     private readonly strip: HTMLElement,
     private readonly field: Board,
     private readonly parts: Part[],
-    private readonly pin: HTMLElement,
+    private readonly pin: SVGSVGElement,
     private readonly reach: number,
   ) {
     this.off = new Float32Array(field.cols * field.rows * 2);
