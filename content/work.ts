@@ -1,4 +1,4 @@
-// The Work wall, in the order it shows. Files live in public/work/, except the clips shared with the home page.
+// The Work wall, in the order it shows (Fred's own, 27 Dec 2026). Files live in public/work/, except the clips shared with the home page.
 // Leave a file out if we don't have it: the tile then says "Image missing". Fred supplies every file: fourteen are in (26 Dec 2026).
 // Off the wall until January, when Fred brings them back: Visit Wales (commercial, out of home) and Fender (branded content). Toast is off too.
 
@@ -48,6 +48,11 @@ export const work: Project[] = [
     tags: ["Animation", "Television Commercial", "DOOH / OOH"], role: "Producer", director: "Mac Nixon",
   },
   {
+    slug: "harringtons", client: "Harringtons", title: "No Compromise",
+    still: "/work/harringtons.webp", clip: "/work/harringtons.mp4", vimeo: "https://vimeo.com/1258064055",
+    tags: ["Television Commercial", "DOOH / OOH"], role: "Post Production Manager", director: "That Jam",
+  },
+  {
     slug: "jake-isaac", client: "Jake Isaac", title: "I'm A Man",
     still: "/work/jake-isaac.webp", clip: "/work/jake-isaac.mp4", vimeo: "https://vimeo.com/1258061531", shape: 1,
     tags: ["Branded Content"], role: "Producer", director: "Ethan Russell",
@@ -58,24 +63,14 @@ export const work: Project[] = [
     tags: ["Animation", "Branded Content", "Mixed Media"], role: "Post Producer", director: "Josh Bennett",
   },
   {
-    slug: "urban-outfitters", client: "Urban Outfitters", title: "EveryYouth",
-    still: "/work/urban-outfitters.webp", clip: "/work/urban-outfitters.mp4", vimeo: "https://vimeo.com/1258058287",
-    tags: ["Branded Content", "Mixed Media"], role: "Producer", director: "Max Evans",
-  },
-  {
-    slug: "harringtons", client: "Harringtons", title: "No Compromise",
-    still: "/work/harringtons.webp", clip: "/work/harringtons.mp4", vimeo: "https://vimeo.com/1258064055",
-    tags: ["Television Commercial", "DOOH / OOH"], role: "Post Production Manager", director: "That Jam",
-  },
-  {
-    slug: "westcom", client: "Westcon Comstor", title: "Delivering Your Potential",
-    still: "/work/westcom.webp", clip: "/work/westcom.mp4", vimeo: "https://vimeo.com/1258072710",
-    tags: ["Animation", "Branded Content", "Mixed Media"], role: "Post Producer", director: "Josh Bennett",
-  },
-  {
     slug: "oak-furnitureland-i-win", client: "Oak Furnitureland", title: "I Win",
     still: "/work/oak-furnitureland-i-win.webp", clip: "/work/oak-furnitureland-i-win.mp4", vimeo: "https://vimeo.com/1258072104",
     tags: ["Television Commercial"], role: "Production Co-ordinator", director: "Steve Judge",
+  },
+  {
+    slug: "urban-outfitters", client: "Urban Outfitters", title: "EveryYouth",
+    still: "/work/urban-outfitters.webp", clip: "/work/urban-outfitters.mp4", vimeo: "https://vimeo.com/1258058287",
+    tags: ["Branded Content", "Mixed Media"], role: "Producer", director: "Max Evans",
   },
   {
     slug: "oak-furnitureland-the-real-difference", client: "Oak Furnitureland", title: "The Real Difference",
@@ -83,14 +78,19 @@ export const work: Project[] = [
     tags: ["Television Commercial"], role: "Production Manager", director: "Steve Judge",
   },
   {
-    slug: "wellesley", client: "Wellesley", title: "Interesting Street",
-    still: "/work/wellesley.webp", clip: "/work/wellesley.mp4", vimeo: "https://vimeo.com/1258084467",
-    tags: ["Television Commercial", "DOOH / OOH"], role: "Production Co-ordinator", director: "Steve Judge",
-  },
-  {
     slug: "hmg", client: "HMG", title: "Can't Make A Promise",
     still: "/work/hmg.webp", clip: "/work/hmg.mp4", vimeo: "https://vimeo.com/1258085600",
     tags: ["Branded Content"], role: "Producer", director: "Fred Raistrick",
+  },
+  {
+    slug: "westcom", client: "Westcon Comstor", title: "Delivering Your Potential",
+    still: "/work/westcom.webp", clip: "/work/westcom.mp4", vimeo: "https://vimeo.com/1258072710",
+    tags: ["Animation", "Branded Content", "Mixed Media"], role: "Post Producer", director: "Josh Bennett",
+  },
+  {
+    slug: "wellesley", client: "Wellesley", title: "Interesting Street",
+    still: "/work/wellesley.webp", clip: "/work/wellesley.mp4", vimeo: "https://vimeo.com/1258084467",
+    tags: ["Television Commercial", "DOOH / OOH"], role: "Production Co-ordinator", director: "Steve Judge",
   },
   {
     slug: "huw-jones", client: "Huw Jones", title: "What Do You See?",

@@ -68,6 +68,7 @@ export function startReel(reel: HTMLElement, holds: number[]): { stop: () => voi
   };
 
   // ---- video -------------------------------------------------------------------------------------
+  let refused = false; // the browser won't start films by itself
   const playCurrent = () => {
     if (reduced || saveData) return;
     const hidden = document.hidden || pastFilms || waiting;
@@ -77,7 +78,12 @@ export function startReel(reel: HTMLElement, holds: number[]): { stop: () => voi
       loadClip(video);
       // "playing" fades the loop in only once it is really playing, so the still covers a slow connection.
       // It can be refused (an iPhone in Low Power Mode does that): onTouch below asks again.
-      video.play().then(() => video.classList.add("playing"), () => {});
+      video.play().then(
+        () => video.classList.add("playing"),
+        (error: DOMException) => {
+          if (error.name === "NotAllowedError") refused = true;
+        },
+      );
     });
     if (document.readyState === "complete") loadClip(videos[current + 1]);
   };
@@ -302,8 +308,16 @@ export function startReel(reel: HTMLElement, holds: number[]): { stop: () => voi
   addEventListener("resize", onResize, { signal });
   addEventListener("load", playCurrent, { signal });
   addEventListener("pageshow", playCurrent, { signal }); // coming back with the browser's back button
-  // A browser that won't start films by itself usually will once the visitor touches the page.
+  // A browser that won't start films by itself usually will once the visitor touches the page. It may only let go of the
+  // films that are asked to play during that touch, so ask all of them: a swipe is about to bring in the next one.
   const onTouch = () => {
+    if (refused) {
+      refused = false;
+      for (const video of videos) {
+        video?.play().catch(() => {});
+        video?.pause();
+      }
+    }
     if (videos[current]?.paused) playCurrent();
   };
   for (const type of ["touchend", "click", "keydown"]) addEventListener(type, onTouch, { passive: true, signal });

@@ -114,6 +114,43 @@ test("a phone that refuses to start films by itself starts them at the first tou
   await expect(film).toHaveJSProperty("paused", false);
 });
 
+test("a phone that refuses to start films by itself plays every film after one swipe", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "swiping is for phones");
+  // The strictest a phone can be: only a film that was asked to play during a touch may play from then on.
+  // WebKit's code reads like that for Low Power Mode. Not seen on a real iPhone.
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    const allowed = new WeakSet<HTMLMediaElement>();
+    let touching = false;
+    for (const type of ["touchend", "click"]) {
+      addEventListener(type, () => {
+        touching = true;
+        setTimeout(() => (touching = false));
+      }, { capture: true });
+    }
+    HTMLMediaElement.prototype.play = function () {
+      if (touching) allowed.add(this);
+      if (allowed.has(this)) return play.call(this);
+      this.pause();
+      return Promise.reject(new DOMException("", "NotAllowedError"));
+    };
+  });
+  await open(page);
+  const films = page.locator(".film");
+  await expect(films.locator("video.playing")).toHaveCount(0);
+  const client = await page.context().newCDPSession(page);
+  const touch = (type: string, y?: number) => client.send("Input.dispatchTouchEvent", { type, touchPoints: y === undefined ? [] : [{ x: 200, y }] } as never);
+  await touch("touchStart", 600);
+  for (const y of [560, 500, 420]) await touch("touchMove", y);
+  await touch("touchEnd");
+  // The second film arrives by the swipe, and the third by itself.
+  for (const next of [1, 2]) {
+    await expect(films.nth(next)).toHaveClass(/on/, { timeout: 12000 });
+    await expect(films.nth(next).locator("video")).toHaveClass(/playing/);
+    await expect(films.nth(next).locator("video")).toHaveJSProperty("paused", false);
+  }
+});
+
 test("browsers may keep the films, so a second visit doesn't download them again", async ({ page, request }) => {
   await open(page);
   const files = await page.evaluate(() => [...document.querySelectorAll("video source")].map((s) => s.getAttribute("src") ?? s.getAttribute("data-src") ?? ""));
