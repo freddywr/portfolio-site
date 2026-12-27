@@ -11,6 +11,8 @@ export const site = {
   footerLine: "Gimme A Shout!",
   /** The words under the map, the Storm + Shelter mark and the clock. */
   strip: { place: "Cardiff, UK", making: "Making cool sh*t", time: "Local time" },
+  /** The page for addresses that don't exist (app/not-found.tsx). */
+  lost: { line: "Right place, wrong page", home: "Home" },
   storm: "https://stormandshelter.com",
   links: {
     linkedin: "https://www.linkedin.com/in/fred-raistrick-89b632158",

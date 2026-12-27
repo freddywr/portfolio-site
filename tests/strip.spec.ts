@@ -97,6 +97,43 @@ test("the strip draws and the clock ticks on a computer too busy to keep up with
   await expect.poll(async () => (await face()) === before, { timeout: 3000 }).toBe(false);
 });
 
+test("the lamps make way for the mouse or a finger, come back, and never hold up scrolling", async ({ page, isMobile }) => {
+  await page.goto("/");
+  await jumpTo(page, ".here", 200);
+  await expect(page.locator(".here")).toHaveAttribute("data-lit");
+  const box = (await page.locator(".mark").boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]; // the middle of the mark's plus
+  const lit = () =>
+    page.locator(".here").evaluate(
+      (strip, [cx, cy]) => {
+        const canvas = strip.querySelector<HTMLCanvasElement>(strip.hasAttribute("data-stirred") ? ".field" : ".mark")!;
+        const at = canvas.getBoundingClientRect();
+        const k = canvas.width / at.width;
+        const { data } = canvas.getContext("2d")!.getImageData((cx! - at.left - 3) * k, (cy! - at.top - 3) * k, 6 * k, 6 * k);
+        return data.filter((value, i) => i % 4 === 3 && value > 200).length / (data.length / 4);
+      },
+      [x, y],
+    );
+  const before = await lit();
+  expect(before).toBeGreaterThan(0.2);
+  const finger = (type: string) =>
+    page.evaluate(
+      ([kind, clientX, clientY]) => {
+        const touch = new Touch({ identifier: 1, target: document.body, clientX: clientX as number, clientY: clientY as number });
+        const event = new TouchEvent(kind as string, { touches: kind === "touchend" ? [] : [touch], cancelable: true });
+        dispatchEvent(event);
+        return event.defaultPrevented;
+      },
+      [type, x, y],
+    );
+  if (isMobile) expect(await finger("touchstart")).toBe(false);
+  else await page.mouse.move(x, y);
+  await expect.poll(lit).toBe(0);
+  if (isMobile) await finger("touchend");
+  else await page.mouse.move(x, 5);
+  await expect.poll(lit).toBeCloseTo(before, 1);
+});
+
 test("every brand logo loads, and is read out once", async ({ page }) => {
   await page.goto("/");
   await jumpTo(page, ".logos", 300);

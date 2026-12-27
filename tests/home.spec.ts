@@ -314,3 +314,19 @@ test("each film keeps its own shape, and all of it scrolls past behind the title
     }
   }
 });
+
+test("the other films' stills wait for the opening film, and come at once if the visitor scrolls", async ({ page }) => {
+  const stills: string[] = [];
+  page.on("request", (request) => {
+    if (/films%2F(focusrite|amazon)/.test(request.url())) stills.push(request.url());
+  });
+  await page.route(/\/films\/.*\.mp4/, () => {}); // the opening film never arrives
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const next = page.locator(".film picture").nth(1);
+  await expect(next).toBeHidden();
+  await page.waitForTimeout(1000);
+  expect(stills).toEqual([]);
+  await page.evaluate(() => scrollBy(0, 1));
+  await expect.poll(() => stills.length).toBeGreaterThan(0);
+  await expect(page.locator(".film").nth(1).locator("img")).toHaveJSProperty("complete", true);
+});

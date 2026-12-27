@@ -73,10 +73,9 @@ export function startPit({ box, title, small, lozenges, say }: Pit) {
 
     items = els.map((el, i) => {
       const [w, h] = [el.offsetWidth, el.offsetHeight];
-      const corner = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius), h / 2 - 0.5);
       const x = w / 2 + 10 + Math.random() * Math.max(0, width - w - 20);
       const body = Bodies.rectangle(x, -80 - i * 110, w, h, {
-        chamfer: { radius: corner }, restitution: 0.35, friction: 0.35, frictionAir: 0.012, density: 0.0012, angle: (Math.random() - 0.5) * 0.7,
+        restitution: 0.35, friction: 0.35, frictionAir: 0.012, density: 0.0012, angle: (Math.random() - 0.5) * 0.7,
       });
       return { body, el, lozenge: lozenges[i]!, inside: false, held: false, thrown: false };
     });

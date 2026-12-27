@@ -1,4 +1,4 @@
-/* Design rules live in CLAUDE.md. Corner radius is 0 everywhere except the light/dark button, the message bubbles and the footer's lozenges. */
+/* Design rules live in CLAUDE.md. Corner radius is 0 everywhere except the light/dark button, the message bubbles and the dot on the map. */
 
 :root {
   --bg: #000;
@@ -136,6 +136,8 @@ ul { list-style: none; }
    and shading stay put while reel.ts scrolls the picture through behind them, over the length of .film-rest. */
 .frame { position: absolute; inset: 0 0 auto; aspect-ratio: var(--ratio); min-height: 100%; will-change: transform; }
 .film-rest { height: max(0px, calc(100vw / var(--ratio) - max(100svh, 300px))); }
+/* The other films' stills wait until the opening film moves (reel.ts). Without scripts they come straight away. */
+@media (scripting: enabled) { .reel:not([data-stills]) .film-rest ~ .film picture { display: none; } }
 .film img, .film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* The clip fades in over the still as SLAPS does it: 0.4s, slow then quick (Fred, 23 Dec). */
 .film video, .tile video { opacity: 0; transition: opacity 0.4s ease-in; }
@@ -232,12 +234,12 @@ ul { list-style: none; }
 .grid { --art: 210px; position: relative; display: grid; grid-template-columns: repeat(3, 1fr); }
 .here canvas { display: block; opacity: 0; transition: opacity 0.5s var(--ease); }
 .here[data-lit] canvas { opacity: 1; }
+/* Once touched, the field's canvas draws them all, so lamps can be pushed out of their own picture (stir.ts). */
+.here[data-stirred] :is(.map, .mark, .clock) { opacity: 0; transition: none; }
 .here .field { position: absolute; left: 0; top: calc(-1 * var(--reach, 60px)); pointer-events: none; }
 .here .clock { font-family: var(--display); }
 .cell { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .art { position: relative; display: block; width: 100%; height: var(--art); }
-a.art { transition: opacity 0.35s var(--ease); }
-a.art:hover { opacity: 0.6; }
 .cap { margin-top: var(--s1); font: 300 12px/16px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 .here:not([data-lit]) .ping { display: none; }
 .ping { position: absolute; width: var(--lamp); height: var(--lamp); margin: calc(var(--lamp) / -2) 0 0 calc(var(--lamp) / -2); border-radius: 50%; background: var(--red); }
@@ -318,6 +320,7 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .player[open] { opacity: 1; display: block; }
 @starting-style { .player[open] { opacity: 0; } }
 .player::backdrop { background: none; }
+.theatre { width: 100%; height: 100%; background: #000; }
 /* It only takes focus so the keys work. Every button inside shows its own outline. */
 .stage:focus { outline: none; }
 .stage { position: relative; width: 100%; height: 100%; overflow: hidden; display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); gap: var(--s2); padding: var(--s2) var(--margin) 0; background: #000; }
@@ -335,9 +338,21 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .big-play { width: 48px; height: 48px; padding-left: 5px; opacity: 0; transition: opacity 0.3s var(--ease); }
 .big-play.on { opacity: 1; transition-delay: 0.8s; } /* most films start sooner than this, and then it never shows */
 .big-play svg { display: block; width: 100%; height: 100%; }
-.controls-row { position: relative; z-index: 2; display: grid; grid-template-columns: 20px auto minmax(0, 1fr) auto 20px 20px; align-items: center; column-gap: var(--s3); height: 48px; margin-bottom: calc(-1 * var(--s1)); color: var(--ink); font-variant-numeric: tabular-nums; }
-/* Who directed it, and what Fred did (Fred, 26 Dec). */
-.creds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 6px; margin-bottom: var(--margin); }
+.film-name, .screen, .controls-row, .creds { grid-column: 1; } /* or the arrows, which share a row, push them into a second one */
+.screen { grid-row: 2; }
+/* The arrows to the films either side: level with the middle of the film, their points on the page margins. The black behind them only shows
+   where the film reaches that far, and keeps them readable on it. (Inverted like the home page's arrow, they came out red and blue.) */
+.step { position: relative; z-index: 2; grid-area: 2 / 1; align-self: center; width: calc(var(--margin) + 36px); height: 64px; background: #000; transition: opacity 0.3s var(--ease); }
+.step.back { justify-self: start; margin-left: calc(-1 * var(--margin)); padding-left: calc(var(--margin) - 7px); }
+.step.on { justify-self: end; margin-right: calc(-1 * var(--margin)); }
+.step svg { display: block; width: 32px; height: 32px; transition: opacity 0.3s var(--ease); }
+.step.on svg { margin-left: 11px; }
+.step::after { content: ""; position: absolute; inset: -32px 0; }
+.step:hover svg { opacity: 0.6; }
+.step:focus-visible { outline-offset: -4px; }
+.controls-row { position: relative; z-index: 2; grid-row: 3; display: grid; grid-template-columns: 20px auto minmax(0, 1fr) auto 20px 20px; align-items: center; column-gap: var(--s3); height: 48px; margin-bottom: calc(-1 * var(--s1)); color: var(--ink); font-variant-numeric: tabular-nums; }
+/* What Fred did (Fred, 27 Dec). */
+.creds { grid-row: 4; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 6px; margin-bottom: var(--margin); }
 .creds > p { padding-top: 14px; border-top: 1px solid #333; font-size: 15px; line-height: 20px; }
 .creds .k { margin-right: 4px; color: var(--dim); }
 .stage.full .creds { display: none; }
@@ -358,13 +373,12 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .seek:has(:focus-visible) { outline: 2px solid currentColor; outline-offset: 3px; }
 /* Full screen: the film fills it, and the rows lie on top until the mouse rests. */
 .stage.full .screen { position: absolute; inset: 0; }
-.stage.full .film-name, .stage.full .controls-row { grid-row: 1; z-index: 2; transition: opacity 0.3s var(--ease); }
-.stage.full .controls-row { grid-row: 3; }
+.stage.full .film-name, .stage.full .controls-row { z-index: 2; transition: opacity 0.3s var(--ease); }
 .stage.full .menu-close { transition: opacity 0.3s var(--ease); }
 .stage.full::after { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; transition: opacity 0.3s var(--ease); background: linear-gradient(to top, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0) 20%, rgba(0, 0, 0, 0) 82%, rgba(0, 0, 0, 0.55)); }
 .stage.idle { cursor: none; }
 .stage.idle .glasspane { cursor: none; }
-.stage.idle::after, .stage.idle :is(.film-name, .controls-row, .menu-close) { opacity: 0; }
+.stage.idle::after, .stage.idle :is(.film-name, .controls-row, .menu-close, .step) { opacity: 0; }
 @media (max-width: 600px) {
   .film-name { font-size: 28px; }
   .film-name span { display: block; width: fit-content; }
@@ -387,6 +401,12 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
   .stage:not(.full) .screen { grid-row: 3; height: auto; aspect-ratio: var(--shape, 3 / 2); }
   .stage:not(.full) .controls-row { grid-row: 4; }
   .stage:not(.full) .creds { grid-row: 5; margin-bottom: 0; }
+  /* The film is too small to lie anything on, so the arrows share the role's line, under the sound and full screen icons. */
+  .stage:not(.full) .step { grid-row: 5; align-self: start; justify-self: end; width: 20px; height: 20px; margin: 12px 0 0; padding: 0; background: none; }
+  .stage:not(.full) .step.back { margin-right: 44px; }
+  .stage:not(.full) .step svg { width: 100%; height: 100%; margin: 0; }
+  .stage:not(.full) .step:focus-visible { outline-offset: 3px; }
+  .stage:not(.full) .step::after { inset: -12px; }
 }
 /* A phone on its side: no room to spare around the film, and none at all for the credits on the smallest. */
 @media (max-height: 479px) {
@@ -468,13 +488,12 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .glass svg { position: absolute; }
 @media (prefers-reduced-transparency: reduce) { .glass { background: #1c1c1c; } .glass.bright { background: #fff; } }
 
-.c-background { font-size: 14px; line-height: 21px; color: var(--quiet); }
+.c-background { flex: 1 1 auto; display: flex; flex-direction: column; font-size: 14px; line-height: 21px; color: var(--quiet); }
 .c-background .lab, .c-background b { color: var(--ink); font-weight: 400; }
 .c-background p + p { margin-top: var(--s3); }
-.signature { display: block; width: 111px; height: auto; margin-top: 20px; }
+.signature { display: block; width: 111px; height: auto; margin-top: auto; padding-top: 20px; box-sizing: content-box; }
 /* The signature, award logos and licence logos are white on transparent, so light mode just flips them to black. */
 [data-theme="light"] :is(.signature, .award img, .licence img) { filter: invert(1); }
-.c-photos { flex: 1 1 auto; min-height: 320px; padding: 0; }
 
 .rows { display: grid; gap: 15px; }
 .row { display: grid; grid-template-columns: 84px 1fr; }
@@ -582,7 +601,6 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
   .c-licences { order: 4; }
   .c-awards { order: 5; }
   .c-clients { order: 6; }
-  .c-photos { order: 7; flex: none; aspect-ratio: 1; }
   .climber.two { flex-basis: 260px; }
 }
 
@@ -614,12 +632,11 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .say { min-height: 15px; text-align: right; }
 /* The whole window to fly in, so they pass in front of the testimonials. */
 .pit { position: absolute; z-index: 3; inset: auto 0 0; height: 100svh; overflow: hidden; pointer-events: none; }
-.loz { position: absolute; left: 0; top: 0; display: flex; align-items: center; justify-content: center; padding: 14px 32px 12px; border: 1px solid var(--dim); border-radius: 100px; background: var(--bg); color: var(--ink); font: 400 44px/1 var(--display); letter-spacing: -0.01em; text-transform: uppercase; white-space: nowrap; pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; will-change: transform; transform: translateY(-200%); }
-.loz.sq { border-radius: 18px; padding-inline: 24px; }
+.loz { position: absolute; left: 0; top: 0; display: flex; align-items: center; justify-content: center; padding: 14px 24px 12px; border: 1px solid var(--dim); background: var(--bg); color: var(--ink); font: 400 44px/1 var(--display); letter-spacing: -0.01em; text-transform: uppercase; white-space: nowrap; pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; will-change: transform; transform: translateY(-200%); }
 .loz.solid { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .loz.red { background: var(--red); color: #000; border-color: var(--red); }
 [data-theme="light"] .loz.red { color: #fff; }
-.loz.disk { width: 78px; height: 78px; padding: 0; }
+.loz.even { width: 78px; height: 78px; padding: 0; }
 .loz svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 7; }
 .loz.held { cursor: grabbing; }
 /* Without movement they stand in rows above the title. */
@@ -631,17 +648,15 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 }
 @media (max-width: 1000px) {
   .say .more { display: none; }
-  .loz { padding: 12px 26px 10px; font-size: 36px; }
-  .loz.sq { padding-inline: 20px; }
-  .loz.disk { width: 64px; height: 64px; }
+  .loz { padding: 12px 20px 10px; font-size: 36px; }
+  .loz.even { width: 64px; height: 64px; }
 }
 @media (max-width: 600px) {
   .foot { --big: min(76px, 18.4vw, (100vw - 88px) / 4.21); --room: 176px; } /* the last one keeps the title clear of the copyright on the smallest phones */
   .say { width: 78px; font-size: 10px; line-height: 13px; letter-spacing: 0.02em; }
   .say .year { display: block; } /* on its own line, or it widens the first one and touches the title */
-  .loz { padding: 9px 18px 7px; font-size: 28px; }
-  .loz.sq { padding-inline: 16px; border-radius: 13px; }
-  .loz.disk { width: 50px; height: 50px; }
+  .loz { padding: 9px 16px 7px; font-size: 28px; }
+  .loz.even { width: 50px; height: 50px; }
 }
 .link { border-bottom: 1px solid transparent; transition: border-color 0.35s var(--ease); }
 .link:is(:hover, :focus-visible) { border-color: currentColor; }
@@ -650,3 +665,15 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .grain i:first-child { opacity: 1; }
 }
+
+/* ---- Page not found: a 404 in dots that the mouse pushes away (repel.ts) ---- */
+.lost { height: 100svh; min-height: 420px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 var(--margin) calc(var(--margin) + var(--s3)); }
+/* The header scrolls away here: over the dots, the name can't be read. */
+body:has(.lost) .head { position: absolute; }
+/* --above and --below are the room the figures leave for the header and the words. */
+.lost-dots { position: absolute; inset: 0; width: 100%; height: 100%; --above: 72px; --below: 120px; font-family: var(--display); pointer-events: none; opacity: 0; transition: opacity 0.4s var(--ease); }
+.lost-dots[data-state] { opacity: 1; }
+.lost .display { position: relative; font-size: clamp(28px, 3vw, 48px); line-height: 1; }
+.lost-home { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; transition: opacity 0.35s var(--ease); }
+.lost-home:hover { opacity: 0.6; }
+.lost-home::after { content: ""; position: absolute; inset: -8px; }

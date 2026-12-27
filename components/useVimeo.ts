@@ -12,6 +12,9 @@ type Message = {
   data?: { seconds?: number; duration?: number; volume?: number; muted?: boolean; method?: string };
 };
 
+/** Someone who turns the sound off means the next film too. */
+let quiet = false;
+
 const start = { ready: false, playing: false, waiting: false, started: false, failed: false, muted: false, seconds: 0, duration: 0 };
 
 /**
@@ -43,6 +46,7 @@ export function useVimeo(open: boolean) {
         case "ready":
           for (const event of EVENTS) send("addEventListener", event);
           for (const question of ["getDuration", "getMuted"]) send(question);
+          if (quiet) send("setMuted", true);
           return update({ ready: true, failed: false });
         case "getDuration":
           return typeof message.value === "number" && update({ duration: message.value });
@@ -90,8 +94,9 @@ export function useVimeo(open: boolean) {
     send,
     toggle: () => film.ready && send(film.playing ? "pause" : "play"),
     mute: () => {
-      send("setMuted", !film.muted);
-      setFilm({ ...film, muted: !film.muted });
+      quiet = !film.muted;
+      send("setMuted", quiet);
+      setFilm({ ...film, muted: quiet });
     },
     /** The line moves at once. Vimeo is told when the hand rests, so a drag doesn't ask for a hundred places. */
     seekTo: (to: number) => {

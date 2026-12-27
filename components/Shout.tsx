@@ -77,24 +77,24 @@ export function Shout({ year }: { year: number }) {
         <a className="loz" href={linkedin} {...away}>
           LinkedIn{newTab}
         </a>
-        <a className="loz sq" href={instagram} {...away}>
+        <a className="loz" href={instagram} {...away}>
           Instagram{newTab}
         </a>
         <button className="loz" type="button" onClick={copy} aria-label={`${site.email}: copy to clipboard`}>
           {site.email}
         </button>
-        <a className="loz sq red" href="#work" draggable={false}>
+        <a className="loz red" href="#work" draggable={false}>
           Work
         </a>
-        <a className="loz sq" href="#index" draggable={false}>
+        <a className="loz" href="#index" draggable={false}>
           Index
         </a>
-        <span className="loz disk solid" aria-hidden="true">
+        <span className="loz even solid" aria-hidden="true">
           <svg viewBox="0 0 100 100">
             <path d="M50 50L58.5 26M50 50L75.5 48.5M50 50L59.5 73.5M50 50L30.5 66.5M50 50L28.5 36.5" />
           </svg>
         </span>
-        <button className="loz disk solid" type="button" onClick={() => toTop()} aria-label="Back to the top">
+        <button className="loz even solid" type="button" onClick={() => toTop()} aria-label="Back to the top">
           <svg viewBox="0 0 100 100" aria-hidden="true">
             <path d="M50 75V26M32 43.5L50 25.5l18 18" />
           </svg>

@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import { site } from "@/content/site";
 import { Board, layOut, loadWorld } from "./lamps";
+import { followMagnet } from "./magnet";
+import { Stir } from "./stir";
 import { THEME_CHANGED } from "./ThemeSwitch";
 
 const format = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -48,6 +50,7 @@ function drawStrip(strip: HTMLElement) {
   const pin = find(".ping");
   const [field, map, mark, clock] = [".field", ".map", ".mark", ".clock"].map((name) => new Board(find<HTMLCanvasElement>(name))) as [Board, Board, Board, Board];
   const phone = matchMedia("(max-width: 600px)");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
   const events = new AbortController();
   const { signal } = events;
   let world: Awaited<ReturnType<typeof loadWorld>> | undefined;
@@ -55,11 +58,13 @@ function drawStrip(strip: HTMLElement) {
   let onScreen = false;
   let movedAt = 0; // when the page last scrolled
   let timer = 0;
+  let stir: Stir | undefined; // the lamps making way for the mouse or a finger
 
   const tick = () => {
     if (!world || !clock.cols || !onScreen || phone.matches) return; // it can come on screen before its part is drawn
     const time = format.format(new Date());
     clock.drawTime(time);
+    stir?.refresh(clock);
     clock.canvas.setAttribute("aria-label", `The time in the UK, ${time.slice(0, 5)}`);
   };
   /** On the second, not somewhere inside it. */
@@ -78,6 +83,8 @@ function drawStrip(strip: HTMLElement) {
   /** Each part of the picture is drawn on its own, so the first drawing can be spread over several frames. */
   const parts = (land: NonNullable<typeof world>) => {
     drawnAt = screen();
+    stir?.stop();
+    stir = undefined;
     snap();
     const { p, cols, rows, all, past } = layOut(grid, phone.matches);
     return [
@@ -98,6 +105,8 @@ function drawStrip(strip: HTMLElement) {
       () => {
         clock.size(cols[2] ?? 0, rows, p);
         tick();
+        const pictures = [map, mark, clock].map((board, i) => ({ board, row: past, col: cols.slice(0, i).reduce((sum, n) => sum + n, 0) }));
+        if (!still.matches) stir = new Stir(strip, field, pictures.slice(0, cols.length), pin, phone.matches ? 60 : 100);
       },
     ];
   };
@@ -156,8 +165,11 @@ function drawStrip(strip: HTMLElement) {
   addEventListener(THEME_CHANGED, paint, { signal });
   addEventListener("scroll", () => (movedAt = performance.now()), { passive: true, signal });
 
+  followMagnet(signal, (x, y) => (onScreen ? stir?.follow(x, y) : stir?.letGo()), () => stir?.letGo());
+
   return () => {
     events.abort();
+    stir?.stop();
     near.disconnect();
     seen.disconnect();
     clearTimeout(timer);

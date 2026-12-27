@@ -48,6 +48,8 @@ export class Board {
   cols = 0;
   rows = 0;
   p = 1;
+  /** How bright each lamp is, 0 to 255, row by row. */
+  levels = new Uint8ClampedArray();
   constructor(readonly canvas: HTMLCanvasElement) {
     this.pen = canvas.getContext("2d")!;
   }
@@ -69,6 +71,7 @@ export class Board {
     const ink = tiny.getContext("2d")!;
     const dots = ink.createImageData(cols, rows);
     for (let row = 0, i = 3; row < rows; row++) for (let col = 0; col < cols; col++, i += 4) dots.data[i] = 255 * level(col, row);
+    this.levels = dots.data.filter((_, i) => i % 4 === 3);
     ink.putImageData(dots, 0, 0);
     pen.clearRect(0, 0, canvas.width, canvas.height);
     pen.imageSmoothingEnabled = false;
@@ -92,6 +95,9 @@ export class Board {
     pen.fillRect(0, 0, canvas.width, canvas.height);
     pen.globalCompositeOperation = "source-over";
   }
+
+  /** How bright the faint lamps of a row are, 0 to 1. */
+  readonly faint = (row: number) => 0.1 * ease((1 - Math.abs((row + 0.5) / this.rows - 0.5) * 2) / 0.75);
 
   /** The lamps that are off: barely there in the middle, nothing by the top and bottom. */
   drawField() {

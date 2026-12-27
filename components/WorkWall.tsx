@@ -4,9 +4,7 @@ import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { types, type FilmType, type Project } from "@/content/work";
 import { ClipSources } from "./Clip";
-import { usePlayer, warmUp } from "./Player";
-
-export const TILE_SIZES = "(max-width:600px) 100vw, (max-width:1000px) 50vw, 33vw";
+import { TILE_SIZES, usePlayer, warmUp } from "./Player";
 
 /** Every film as a wall of pictures, with a filter above it. A click opens the film in our player, over the page. */
 export function WorkWall({ projects }: { projects: Project[] }) {
@@ -45,7 +43,7 @@ export function WorkWall({ projects }: { projects: Project[] }) {
               }}
               onPlay={() => {
                 clearTimeout(resting.current);
-                player.play(project, TILE_SIZES);
+                player.play(project, TILE_SIZES, projects.filter((one) => shows(one))); // the arrows keep to the filter
               }}
             />
           </li>
