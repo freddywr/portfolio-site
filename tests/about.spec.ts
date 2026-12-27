@@ -2,14 +2,14 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { about, awards, clients, experience, testimonials } from "../content/about";
 import { site } from "../content/site";
+import { goTo } from "./helpers";
 
-const strips = [".climber.one ul", ".climber.two ul", ".strip"];
+const strips = [".climber.one ul", ".climber.two ul", ".strip", ".logos ul"];
 const rate = (page: Page, strip: string) => page.locator(strip).evaluate((el) => el.getAnimations()[0]?.playbackRate ?? 0);
 
-test("the menu goes to About, which holds the CV, the current job, clients and testimonials", async ({ page }) => {
+test("the header goes to About, which holds the CV, the current job, clients and testimonials", async ({ page, isMobile }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "About" }).click();
+  await goTo(page, "About", isMobile);
   const section = page.locator(".about");
   await expect(section.locator(".c-intro")).toBeInViewport();
   await expect(section.getByText(about.intro)).toBeVisible();
@@ -145,6 +145,29 @@ test("the strips slow down under the mouse but never stop", async ({ page, isMob
     await page.mouse.move(2, 2);
     await expect.poll(() => rate(page, strip)).toBeCloseTo(1, 1);
   }
+});
+
+test("the testimonials can be held, pulled and flicked, and drift on afterwards", async ({ page }) => {
+  await page.goto("/");
+  const slider = page.locator(".slider");
+  await slider.scrollIntoViewIfNeeded();
+  const { x, y, width } = (await slider.boundingBox())!;
+  const at = () => page.locator(".strip").evaluate((strip) => strip.getBoundingClientRect().left);
+  const [from, middle] = [x + width * 0.8, y + 80];
+  await page.mouse.move(from, middle);
+  await page.mouse.down();
+  await expect.poll(() => rate(page, ".strip")).toBe(0); // it stands still in the hand
+  const start = await at();
+  await page.mouse.move(from - 150, middle, { steps: 5 });
+  await expect.poll(async () => Math.round((await at()) - start)).toBe(-150); // and follows it exactly
+  await page.waitForTimeout(150);
+  await page.mouse.up(); // set down, not thrown
+  await expect.poll(() => rate(page, ".strip")).toBeGreaterThan(0);
+  await page.mouse.down();
+  const before = await at();
+  await page.mouse.move(from - 250, middle, { steps: 3 });
+  await page.mouse.up(); // thrown: it carries on past the hand
+  await expect.poll(async () => (await at()) - before).toBeLessThan(-140);
 });
 
 test("an award shows Fred's role from the keyboard too", async ({ page }) => {

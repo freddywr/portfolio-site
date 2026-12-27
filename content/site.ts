@@ -7,8 +7,10 @@ export const site = {
   description:
     "Award-winning Creative Producer. Delivering cutting-edge branded content for globally recognised brands since 2016.",
   email: "hello@fredtheproducer.co.uk",
-  footerLine: "Let's Work Together",
-  now: { text: "Making Cool Sh*t at Storm + Shelter", href: "https://stormandshelter.com" },
+  footerLine: "Gimme A Shout!",
+  /** The words under the map, the Storm + Shelter mark and the clock. */
+  strip: { place: "Cardiff, UK", making: "Making cool sh*t", time: "Local time" },
+  storm: "https://stormandshelter.com",
   links: {
     linkedin: "https://www.linkedin.com/in/fred-raistrick-89b632158",
     instagram: "https://www.instagram.com/freddyraistrick/",
@@ -19,6 +21,18 @@ export const site = {
 
 export const menu = [
   { label: "Work", href: "#work" },
+  { label: "Index", href: "#index" }, // opens over the page: components/Index.tsx
   { label: "About", href: "#about" },
   { label: "Contact", href: "#contact" },
+];
+
+/** The logos that drift past above Work. `size` is the logo's height against the tallest one, so they all look the same weight. Without a file, the name shows. */
+export const brands: { name: string; logo?: { src: string; width: number; height: number }; size?: number }[] = [
+  { name: "Amazon", logo: { src: "/logos/amazon.svg", width: 603, height: 182 }, size: 0.62 },
+  { name: "Fender", logo: { src: "/logos/fender.svg", width: 295, height: 108 }, size: 0.8 },
+  { name: "Visit Wales", logo: { src: "/logos/visit-wales.webp", width: 599, height: 480 }, size: 1 },
+  { name: "Autotrader", logo: { src: "/logos/autotrader.svg", width: 156, height: 20 }, size: 0.5 },
+  { name: "Urban Outfitters", logo: { src: "/logos/urban-outfitters.svg", width: 2420, height: 264 }, size: 0.36 },
+  { name: "Oak Furnitureland", logo: { src: "/logos/oak-furnitureland.webp", width: 216, height: 140 }, size: 0.92 },
+  { name: "Bart" }, // Fred is sending the logo
 ];

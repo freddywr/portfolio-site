@@ -30,11 +30,11 @@ function badGradient(line) {
   });
 }
 
-// The light/dark switch is rounded (Fred, 22 Dec 2026). Only the corner rule, only lines
-// where every rounded rule starts with the switch's own class (theme-switch / theme-btn). Everything else stays square.
-const isSwitch = line => {
+// Three rounded things (Fred, 22 and 26 Dec 2026): the light/dark button (theme-disc), Cardiff's dot on the map (ping)
+// and the footer's lozenges (loz). Only the corner rule, only lines where every rounded rule starts with one of their classes.
+const isRound = line => {
   const rules = line.split("}").filter(r => /border[a-z-]*-radius/i.test(r));
-  return rules.length > 0 && rules.every(r => /^\s*(?:\.head\s+)?\.theme-(?:switch|btn)\b/.test(r));
+  return rules.length > 0 && rules.every(r => /^\s*\.(?:theme-disc|ping|loz)\b[^,]*\{/.test(r));
 };
 
 // The liquid glass message bubbles over the headshot on About (Fred, 22 Dec 2026). Only the corner, shadow and glass rules,
@@ -43,7 +43,7 @@ const isBubble = line => {
   const rules = line.split("}").filter(r => /border[a-z-]*-radius|box-shadow|backdrop-filter/i.test(r));
   return rules.length > 0 && rules.every(r => /^\s*\.glass\b[^,]*\{/.test(r));
 };
-const EXEMPT = { "non-zero corner radius (rule: radius 0, no pills)": l => isSwitch(l) || isBubble(l), "shadow": isBubble, "glass / backdrop blur": isBubble };
+const EXEMPT = { "non-zero corner radius (rule: radius 0, no pills)": l => isRound(l) || isBubble(l), "shadow": isBubble, "glass / backdrop blur": isBubble };
 
 const errors = [], warnings = [];
 function walk(dir) {

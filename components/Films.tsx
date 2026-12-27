@@ -3,7 +3,6 @@
 import { Fragment, useEffect, useRef, type CSSProperties } from "react";
 import type { Film } from "@/content/films";
 import { filmName, work } from "@/content/work";
-import { Details } from "./Details";
 import { FilmMedia } from "./FilmMedia";
 import { usePlayer, warmUp } from "./Player";
 import { startReel } from "./reel";
@@ -34,7 +33,6 @@ export function Films({ films }: { films: Film[] }) {
     <section className="reel" aria-roledescription="carousel" aria-label="Featured films" ref={reel}>
       <div className="hud">
         <div className="hud-in invert">
-          <Details />
           <button className="hint" type="button" aria-label="Next">
             <svg viewBox="0 0 12 8" aria-hidden="true">
               <path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.4" />
