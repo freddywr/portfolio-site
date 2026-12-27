@@ -182,13 +182,12 @@ test("an award shows Fred's role from the keyboard too", async ({ page }) => {
   await expect(award.locator(".role > span")).toHaveCSS("opacity", "1");
 });
 
-test("Fred's name steps aside while a card is behind it", async ({ page }) => {
+test("Fred's name stays while the cards pass, behind the solid bar", async ({ page }) => {
   await page.goto("/");
   const name = page.locator(".head .name");
   await expect(name).toHaveCSS("opacity", "1");
   await page.locator(".c-background").evaluate((card) => scrollTo(0, card.getBoundingClientRect().top + scrollY - 10));
-  await expect(name).toHaveCSS("opacity", "0");
-  await page.evaluate(() => scrollTo(0, 0));
+  await expect(page.locator(".top-bar")).toHaveCSS("opacity", "1");
   await expect(name).toHaveCSS("opacity", "1");
 });
 

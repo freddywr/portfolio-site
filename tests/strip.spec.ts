@@ -202,6 +202,33 @@ for (const [width, sharp] of [[320, 2], [390, 3], [402, 3], [430, 3], [820, 2], 
   });
 }
 
+test("on phones the Storm + Shelter mark is as wide as the bright part of the map beside it", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "computers have three pictures, each with room to spare");
+  await page.goto("/");
+  await jumpTo(page, ".here", 200);
+  await expect(page.locator(".here")).toHaveAttribute("data-lit");
+  const [half, land, mark] = await page.evaluate(() => {
+    /** From the first to the last column that is at least half as bright as the brightest one. */
+    const wide = (s: string) => {
+      const canvas = document.querySelector<HTMLCanvasElement>(s)!;
+      const { width, height } = canvas;
+      const { data } = canvas.getContext("2d")!.getImageData(0, 0, width, height);
+      const each = (width / canvas.offsetWidth) * 6; // six pixels at a time, or the gaps between the lamps would count
+      const sums = Array.from({ length: Math.floor(canvas.offsetWidth / 6) }, (_, i) => {
+        let sum = 0;
+        for (let y = 0; y < height; y++) for (let x = Math.round(i * each); x < Math.round((i + 1) * each); x++) sum += data[(y * width + x) * 4 + 3]!;
+        return sum;
+      });
+      const bright = sums.map((sum) => sum > Math.max(...sums) / 2);
+      return (bright.lastIndexOf(true) - bright.indexOf(true) + 1) * 6;
+    };
+    return [document.querySelectorAll<HTMLElement>(".cell")[0]!.offsetWidth, wide(".map"), wide(".mark")] as const;
+  });
+  expect(Math.abs(half - page.viewportSize()!.width / 2)).toBeLessThanOrEqual(2); // half the screen each
+  expect(mark / land).toBeGreaterThan(0.85);
+  expect(mark / land).toBeLessThan(1.15);
+});
+
 test("the logos set off from Fred's first four as soon as they are seen", async ({ page }) => {
   expect(brands.slice(0, 4).map(({ name }) => name)).toEqual(["Autotrader", "Fender", "Amazon", "Urban Outfitters"]); // Fred, 27 Dec
   await page.goto("/");

@@ -129,10 +129,11 @@ export class Board {
    * Storm + Shelter's bolt, plus and house, as tall as the figures beside them so they read as one row.
    * Each is built from whole lamps: blown up from the logo's own outline, its edges fell between lamps, and the plus and the house
    * came out lopsided (Fred, 27 Dec 2026). A bar is a fifth of the height, and the plus has an arm of the same length on every side.
+   * On phones it is as wide as the bright part of the map beside it: bigger, it looked like more than its half (Fred, 27 Dec 2026).
    */
   drawMark(phone: Phone) {
     const { cols, rows, p } = this;
-    const about = Math.min((phone ? 48 : 122) / p, (cols * 0.82) / 3.08);
+    const about = Math.min((phone ? 32 : 122) / p, (cols * 0.82) / 3.08);
     const bar = Math.round(about * 0.208);
     const arm = Math.round((about - bar) / 2);
     const tall = arm * 2 + bar;

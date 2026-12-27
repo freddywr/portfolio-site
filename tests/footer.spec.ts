@@ -99,6 +99,20 @@ test("the lozenges fall once, and then stay where they landed", async ({ page })
   for (const lozenge of await page.locator(".loz").all()) expect((await middle(lozenge)).y).toBeGreaterThan(height * 0.3);
 });
 
+test("one lozenge is the F of the tab icon, in black dots on red", async ({ page, request }) => {
+  await open(page);
+  const dots = (svg: string) => [...svg.matchAll(/cx="(\d+)" cy="(\d+)" r="([\d.]+)"/g)].map(([, ...dot]) => dot.join(" ")).sort();
+  const icon = await (await request.get((await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute("href"))!)).text();
+  const lozenge = page.locator(".loz.dotted");
+  expect(dots(await lozenge.innerHTML())).toEqual(dots(icon));
+  expect(dots(icon)).toHaveLength(34);
+  for (const theme of ["dark", "light"]) {
+    await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
+    await expect(lozenge.locator("circle").first()).toHaveCSS("fill", "rgb(0, 0, 0)");
+    expect(await lozenge.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(await page.locator(".loz.red", { hasText: "Work" }).evaluate((el) => getComputedStyle(el).backgroundColor));
+  }
+});
+
 test("the lozenges fall into view, on or beside the letters, and stay on the screen", async ({ page }) => {
   await open(page);
   await toFoot(page);

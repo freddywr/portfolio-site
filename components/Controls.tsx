@@ -5,7 +5,7 @@ import { menu } from "@/content/site";
 import { Menu } from "./Menu";
 import { ThemeSwitch } from "./ThemeSwitch";
 
-/** The right of the header: the theme button, then four words that fold into the menu icon once the page moves. Phones only get the icon. */
+/** The right of the header: the theme button, then four words that merge into the word "Menu" once the page moves. Phones only get "Menu". */
 export function Controls() {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => (box.current ? foldWords(box.current) : undefined), []);
@@ -24,10 +24,11 @@ export function Controls() {
   );
 }
 
-/** Each word flies to the icon and flattens into one of its lines (Work and Contact the thick ones). They come back at the very top. */
+/** Each of the four words closes up into one of the four letters of "Menu" (Fred, 27 Dec 2026). They come back at the very top. */
 function foldWords(box: HTMLElement) {
   const nav = box.querySelector<HTMLElement>(".links")!;
-  const icon = box.querySelector<HTMLElement>(".menu-btn")!;
+  const button = box.querySelector<HTMLElement>(".menu-btn")!;
+  const letters = [...button.querySelectorAll<HTMLElement>(".letters i")];
   const words = [...nav.children] as HTMLElement[];
   const phone = matchMedia("(max-width: 600px)");
   const events = new AbortController();
@@ -35,21 +36,21 @@ function foldWords(box: HTMLElement) {
 
   const fold = () => {
     const folded = phone.matches || scrollY > 40;
-    if (folded === nav.inert && folded !== icon.inert) return;
+    if (folded === nav.inert && folded !== button.inert) return;
     box.toggleAttribute("data-folded", folded);
     nav.inert = folded;
-    icon.inert = !folded;
+    button.inert = !folded;
   };
   /** How far each word has to travel. offsetLeft ignores transforms, so this is safe at any moment. */
   const measure = () => {
     if (phone.matches) return;
-    const end = nav.offsetWidth;
     words.forEach((word, i) => {
-      word.style.setProperty("--dx", `${end - 16 - (word.offsetLeft - nav.offsetLeft + word.offsetWidth / 2)}px`);
-      word.style.setProperty("--dy", `${i === 0 ? -11.5 : i === words.length - 1 ? 11.5 : 0}px`);
-      word.style.setProperty("--sx", String(32 / word.offsetWidth));
+      const letter = letters[i]!;
+      const to = button.offsetLeft + letter.offsetLeft + letter.offsetWidth / 2;
+      word.style.setProperty("--dx", `${to - word.offsetLeft - word.offsetWidth / 2}px`);
+      word.style.setProperty("--sx", String(letter.offsetWidth / word.offsetWidth));
     });
-    box.style.setProperty("--shift", `${end - 32}px`);
+    box.style.setProperty("--shift", `${nav.offsetWidth - button.offsetWidth}px`);
   };
   addEventListener("scroll", fold, { passive: true, signal });
   phone.addEventListener("change", fold, { signal });

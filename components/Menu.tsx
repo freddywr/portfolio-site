@@ -10,10 +10,10 @@ export function Menu() {
   return (
     <>
       <button className="menu-btn" type="button" aria-label="Menu" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
-        <span className="lines" aria-hidden="true">
-          <i />
-          <i />
-          <i />
+        <span className="letters" aria-hidden="true">
+          {[..."Menu"].map((letter) => (
+            <i key={letter}>{letter}</i>
+          ))}
         </span>
       </button>
       <dialog className="menu" aria-label="Menu" ref={dialog}>

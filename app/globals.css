@@ -58,20 +58,22 @@ ul { list-style: none; }
 [data-theme="light"] .grain { mix-blend-mode: multiply; opacity: 0.08; }
 @keyframes grain { 0% { opacity: 1; } 33.333%, 100% { opacity: 0; } }
 
+/* ---- The bar behind the header: solid once the films are over, in the page's colour and grain (TopBar.tsx) ---- */
+.top-bar { position: fixed; inset: 0 0 auto; z-index: 39; height: 61px; overflow: hidden; pointer-events: none; background: var(--bg); opacity: 0; transition: opacity 0.3s var(--ease); }
+.top-bar[data-solid] { opacity: 1; }
+.top-bar .grain { position: absolute; }
+
 /* ---- Header: fixed, and inverted against whatever is behind it ---- */
-.head { position: fixed; inset: 0 0 auto; z-index: 40; display: flex; justify-content: space-between; align-items: flex-start; padding: var(--s2) var(--margin); mix-blend-mode: difference; color: #fff; pointer-events: none; }
+.head { --size: 34px; position: fixed; inset: 0 0 auto; z-index: 40; display: flex; justify-content: space-between; align-items: flex-start; padding: var(--s2) var(--margin); mix-blend-mode: difference; color: #fff; pointer-events: none; }
 .head a, .head button { pointer-events: auto; }
-.name { font: 400 34px/0.85 var(--display); letter-spacing: -0.02em; text-transform: uppercase; white-space: nowrap; }
-.name { transition: opacity 0.3s var(--ease); }
-.name.under { opacity: 0; pointer-events: none; }
-.name.under:focus-visible { opacity: 1; }
+.name { font: 400 var(--size)/0.85 var(--display); letter-spacing: -0.02em; text-transform: uppercase; white-space: nowrap; }
 .name .role { color: rgba(255, 255, 255, 0.75); margin-left: 0.18em; }
 .controls { position: relative; display: flex; align-items: center; gap: var(--s3); height: 29px; }
 
 .menu-btn { display: block; }
-.lines { display: flex; flex-direction: column; justify-content: space-between; width: 32px; height: 25px; }
-.lines i { height: 2px; background: currentColor; }
-.lines i:nth-child(2) { height: 1px; }
+.letters { display: flex; transition: opacity 0.3s var(--ease); }
+.letters i { font-style: normal; }
+@media (hover: hover) { .menu-btn:hover .letters { opacity: 0.6; } }
 
 /* A ring, half filled, that turns half way round. */
 .theme-btn { display: block; transition: transform 0.5s var(--ease); }
@@ -79,16 +81,17 @@ ul { list-style: none; }
 .theme-disc::before { content: ""; position: absolute; inset: 0 50% 0 0; background: #fff; }
 [data-theme="light"] .theme-disc { transform: rotate(180deg); }
 
-/* Four words that each fly to the menu icon and flatten into one of its lines once the page moves (Fred, 26 Dec). Controls.tsx says how far. */
+/* Four words that each close up into one letter of "Menu" once the page moves (Fred, 27 Dec). Controls.tsx says how far. */
 .links { display: flex; gap: var(--s3); }
-.head-link { position: relative; font: 400 34px/0.85 var(--display); letter-spacing: -0.02em; text-transform: uppercase; text-rendering: geometricPrecision; transition: transform 0.5s var(--ease), opacity 0.3s var(--ease); }
+.head-link, .letters { font: 400 var(--size)/0.85 var(--display); letter-spacing: -0.02em; text-transform: uppercase; text-rendering: geometricPrecision; }
+.head-link { position: relative; transition: transform 0.5s var(--ease), opacity 0.3s var(--ease); }
 .head-link::after { content: ""; position: absolute; inset: -8px -10px; }
 .head-link:hover { opacity: 0.6; }
 @media (min-width: 601px) {
-  .controls .menu-btn { position: absolute; right: 0; top: 2px; opacity: 0; pointer-events: none; transition: opacity 0.2s var(--ease); }
+  .controls .menu-btn { position: absolute; right: 0; opacity: 0; pointer-events: none; transition: opacity 0.2s var(--ease); }
   .controls[data-folded] .menu-btn { opacity: 1; pointer-events: auto; transition: opacity 0.12s linear 0.36s; }
   .controls[data-folded] .links a { pointer-events: none; }
-  .controls[data-folded] .head-link { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(var(--sx), 0.06); transition: transform 0.5s var(--ease), opacity 0.12s linear 0.38s; }
+  .controls[data-folded] .head-link { opacity: 0; transform: translateX(var(--dx)) scaleX(var(--sx)); transition: transform 0.5s var(--ease), opacity 0.12s linear 0.38s; }
   .controls[data-folded] .theme-btn { transform: translateX(var(--shift)); }
 }
 /* No room for "Creative Producer" beside the four words. */
@@ -100,15 +103,16 @@ ul { list-style: none; }
 .link::after { content: ""; position: absolute; inset: -12px -8px; }
 
 @media (max-width: 600px) {
-  .name { font-size: 28px; }
-  .controls { height: 24px; gap: 20px; }
+  .top-bar { height: 56px; }
+  .head { --size: 28px; }
+  .controls { height: 24px; gap: var(--s2); }
   .links { display: none; }
-  .lines { width: 27px; height: 21px; }
   .theme-disc { width: 20px; height: 20px; }
 }
-/* Small phones: the name shrinks with the screen, so it always stops 12px short of the light/dark button and stays centred on it. */
-@media (max-width: 389px) {
-  .name { --size: calc((100vw - 119px) * 0.1033); font-size: var(--size); margin-top: calc((28px - var(--size)) * 0.43); }
+/* Smaller phones: the name and "Menu" shrink with the screen, so the name always stops 20px short of the light/dark button, and both stay centred on it. */
+@media (max-width: 395px) {
+  .head { --size: calc((100vw - 80px) * 0.0887); }
+  .name { margin-top: calc((28px - var(--size)) * 0.43); }
 }
 
 /* ---- Menu ---- */
@@ -144,10 +148,11 @@ ul { list-style: none; }
 .film video.playing, .tile video.playing { opacity: 1; }
 .miss { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #111; color: rgba(242, 241, 238, 0.75); }
 
-/* Readability shading, always on top of the picture: black to transparent only. */
+/* Readability shading, always on top of the picture: black to transparent only. It sits where the words are: a short band behind the header,
+   a pool in the titles' corner and a thin shade behind the progress bar, and leaves the rest of the film as bright as it was shot (Fred, 27 Dec: "the hero section feels very dark"). */
 .film::before, .film::after { content: ""; position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none; }
-.film::before { top: 0; height: 38%; opacity: var(--in, 1); background: linear-gradient(to bottom, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.35) 50%, rgba(0, 0, 0, 0)); }
-.film::after { bottom: 0; height: 60%; background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.35) 45%, rgba(0, 0, 0, 0)); }
+.film::before { --band: 170px; --side: 110px; top: 0; height: 100%; opacity: var(--in, 1); background: linear-gradient(to bottom, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0.68) 26%, rgba(0, 0, 0, 0.3) 60%, rgba(0, 0, 0, 0)) 0 0 / 100% var(--band) no-repeat, radial-gradient(ellipse var(--side) 62% at 0 42%, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.28) 40%, rgba(0, 0, 0, 0.08) 75%, rgba(0, 0, 0, 0)); }
+.film::after { bottom: 0; height: 64%; background: radial-gradient(ellipse 66% 100% at 0 100%, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.52) 42%, rgba(0, 0, 0, 0.18) 76%, rgba(0, 0, 0, 0)), linear-gradient(to top, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 36%); }
 /* The whole screen opens the film (Fred, 26 Dec). The arrow and the links sit above it. */
 .film-open { position: absolute; z-index: 2; inset: 0; width: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .film-open:focus-visible { outline-offset: -4px; }
@@ -191,26 +196,25 @@ ul { list-style: none; }
    Light: the titles are white, so the fade starts beneath them. The film runs on past the screen, to just above the
    dot strip, and the overlap is taken back, so nothing on the page moves when the theme changes. */
 :root:not([data-theme="light"]) .film.last { background: none; }
-:root:not([data-theme="light"]) .film.last :is(.media, .scrim-r) { mask-image: linear-gradient(to top, transparent 0, rgba(0, 0, 0, 0.05) 8%, rgba(0, 0, 0, 0.2) 17%, rgba(0, 0, 0, 0.5) 28%, rgba(0, 0, 0, 0.8) 39%, rgba(0, 0, 0, 0.95) 48%, #000 56%); }
-:root:not([data-theme="light"]) .film.last::after { background: linear-gradient(to top, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.45) 22%, rgba(0, 0, 0, 0.25) 55%, rgba(0, 0, 0, 0)); }
+:root:not([data-theme="light"]) .film.last :is(.media, .scrim-r) { mask-image: linear-gradient(to top, transparent 0, rgba(0, 0, 0, 0.06) 6%, rgba(0, 0, 0, 0.22) 12%, rgba(0, 0, 0, 0.5) 20%, rgba(0, 0, 0, 0.8) 29%, rgba(0, 0, 0, 0.95) 36%, #000 42%); }
+:root:not([data-theme="light"]) .film.last::after { background: radial-gradient(ellipse 78% 100% at 0 100%, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.4) 38%, rgba(0, 0, 0, 0.18) 72%, rgba(0, 0, 0, 0)); }
 [data-theme="light"] .reel { --run: calc(var(--s6) - 64px); margin-bottom: calc(-1 * var(--run)); }
 [data-theme="light"] .hud { bottom: var(--run); }
 [data-theme="light"] .film.last { --fade: calc(var(--run) + var(--margin) + 16px); height: calc(max(100svh, 300px) + var(--run)); mask-image: linear-gradient(to top, transparent 0, rgba(0, 0, 0, 0.08) calc(var(--fade) * 0.15), rgba(0, 0, 0, 0.5) calc(var(--fade) * 0.5), rgba(0, 0, 0, 0.92) calc(var(--fade) * 0.85), #000 var(--fade)); }
 [data-theme="light"] .film.last .titles { bottom: calc(var(--margin) + var(--s3) + var(--run)); }
 [data-theme="light"] .film.last .director { top: calc(var(--mid) - var(--run) / 2); }
 
-/* Phones: a darker picture and stronger shading. */
+/* Phones: the titles run right across, so their shade does too. */
 @media (max-width: 600px) {
   .reel { --name-bottom: 37px; --title-inset: 4px; }
   .frame { aspect-ratio: auto; height: 100%; }
   .film-rest { display: none; }
   .hint { left: auto; right: calc(var(--margin) - 6px); margin-left: 0; } /* in the middle it ran into Focusrite's title; the arrow itself sits on the margin */
   .hint::after { transform: translate(calc(-50% - 6px), -50%); } /* its 44px touch area stays on the page */
-  .film img, .film video { filter: brightness(0.78); }
-  .film::before { height: 30%; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0)); }
-  .film::after { height: 72%; background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.5) 45%, rgba(0, 0, 0, 0)); }
+  .film::before { --band: 150px; --side: 72px; }
+  .film::after { height: 52%; background: linear-gradient(to top, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.3) 45%, rgba(0, 0, 0, 0)); }
   /* One soft shade over the whole right side, easing out to nothing, with no edge you can see (Fred, 26 Dec). */
-  .scrim-r { width: 52vw; background: linear-gradient(to left, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.5) 14%, rgba(0, 0, 0, 0.35) 34%, rgba(0, 0, 0, 0.18) 58%, rgba(0, 0, 0, 0.05) 82%, transparent); }
+  .scrim-r { width: 48vw; background: linear-gradient(to left, rgba(0, 0, 0, 0.68), rgba(0, 0, 0, 0.62) 14%, rgba(0, 0, 0, 0.4) 34%, rgba(0, 0, 0, 0.18) 58%, rgba(0, 0, 0, 0.05) 82%, transparent); }
   .director { text-shadow: 0 0 2px #000, 0 0 4px #000, 0 0 12px rgba(0, 0, 0, 0.8); } /* a lighter shade needs a little help: the dark follows the letters, not a box */
   .director .phone-only { display: inline; }
   .director .wide-only { display: none; }
@@ -229,8 +233,9 @@ ul { list-style: none; }
 /* ---- The strip under the films: a map, the Storm + Shelter mark and the time, in one field of small lamps (lamps.ts) ---- */
 /* Every gap from here to Work is the same (Fred, 26 Dec), measured on what the eye sees: from the film title's baseline to where the
    land appears, from the words' baseline to the tallest logo, and from that logo to the top of FILTER.
+   The arrow on the last film stops where the film's title has just gone behind the bar.
    0.1325em is what League Gothic leaves under its baseline at line-height 1. --snap keeps the lamps on whole screen pixels. */
-.here { --land: 20px; --title: clamp(28px, 3vw, 48px); position: relative; z-index: 2; padding: 0 var(--margin); margin-top: calc(var(--s6) - var(--margin) - var(--s3) - var(--title) * 0.1325 - var(--land) + var(--snap, 0px)); scroll-margin-top: 252px; overflow-x: clip; }
+.here { --land: 20px; --title: clamp(28px, 3vw, 48px); position: relative; z-index: 2; padding: 0 var(--margin); margin-top: calc(var(--s6) - var(--margin) - var(--s3) - var(--title) * 0.1325 - var(--land) + var(--snap, 0px)); scroll-margin-top: 196px; overflow-x: clip; }
 .grid { --art: 210px; position: relative; display: grid; grid-template-columns: repeat(3, 1fr); }
 .here canvas { display: block; opacity: 0; transition: opacity 0.5s var(--ease); }
 .here[data-lit] canvas { opacity: 1; }
@@ -247,7 +252,7 @@ ul { list-style: none; }
 .pulse { opacity: 0; transform-box: fill-box; transform-origin: center; animation: ping 2s ease-out infinite; }
 @keyframes ping { from { transform: scale(0.294); opacity: 0.7; } to { transform: none; opacity: 0; } }
 @media (max-width: 600px) {
-  .here { --land: 12px; scroll-margin-top: 190px; }
+  .here { --land: 12px; scroll-margin-top: 138px; }
   .grid { --art: 132px; grid-template-columns: repeat(2, 1fr); }
   .cell:last-child { display: none; } /* no clock on phones (Fred, 26 Dec) */
   .cap { font-size: 9.5px; line-height: 13px; letter-spacing: 0.02em; }
@@ -638,6 +643,9 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .loz.solid { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .loz.red { background: var(--red); color: #000; border-color: var(--red); }
 [data-theme="light"] .loz.red { color: #fff; }
+/* The F of the tab icon, black on red (Fred, 27 Dec). */
+.loz.dotted, [data-theme="light"] .loz.dotted { color: #000; }
+.loz.dotted svg { fill: currentColor; stroke: none; }
 .loz.even { width: 78px; height: 78px; padding: 0; }
 .loz svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 7; }
 .loz.held { cursor: grabbing; }

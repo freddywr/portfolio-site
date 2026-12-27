@@ -156,7 +156,7 @@ test("the light/dark choice is remembered", async ({ page }) => {
 
 test("the menu opens, holds the page still, and Escape hands focus back", async ({ page, isMobile }) => {
   await open(page);
-  const film = isMobile ? 0 : 1; // on a computer the menu icon only takes over from the words once the page has moved
+  const film = isMobile ? 0 : 1; // on a computer the menu button only takes over from the words once the page has moved
   if (film) await page.keyboard.press("ArrowDown");
   await restsOn(page, film);
   const button = page.getByRole("button", { name: "Menu", exact: true });
@@ -178,18 +178,19 @@ test("the menu opens, holds the page still, and Escape hands focus back", async 
   await expect(page.getByRole("contentinfo").getByRole("button", { name: site.footerLine })).toBeInViewport();
 });
 
-test("the four words fold into the menu icon when the page moves, and come back at the top", async ({ page, isMobile }) => {
+test('the four words close up into the letters of "Menu" when the page moves, and come back at the top', async ({ page, isMobile }) => {
   await open(page);
   const words = page.locator(".links");
-  const icon = page.locator(".menu-btn");
+  const button = page.locator(".menu-btn");
+  await expect(button).toHaveText("Menu");
   if (isMobile) {
     await expect(words).toBeHidden();
-    await expect(icon).toHaveCSS("opacity", "1");
+    await expect(button).toHaveCSS("opacity", "1");
     return;
   }
   const folded = async (yes: boolean) => {
     await expect(words.locator("a").first()).toHaveCSS("opacity", yes ? "0" : "1");
-    await expect(icon).toHaveCSS("opacity", yes ? "1" : "0");
+    await expect(button).toHaveCSS("opacity", yes ? "1" : "0");
     // Only the one on show can be reached by keyboard.
     expect(await page.evaluate(() => [".links", ".menu-btn"].map((s) => document.querySelector<HTMLElement>(s)!.inert))).toEqual([yes, !yes]);
   };
@@ -197,18 +198,90 @@ test("the four words fold into the menu icon when the page moves, and come back 
   await folded(false);
   await page.keyboard.press("ArrowDown");
   await folded(true);
-  // Each word has shrunk onto the icon's place.
-  const places = await page.evaluate(() => {
-    const at = (el: Element) => el.getBoundingClientRect();
-    const icon = at(document.querySelector(".lines")!);
-    return [...document.querySelectorAll(".head-link")].map((word) => ({ x: at(word).left + at(word).width / 2 - icon.left - icon.width / 2, y: at(word).top + at(word).height / 2 - icon.top - icon.height / 2 }));
+  // Each word has closed up into the place of its own letter.
+  await page.waitForTimeout(300);
+  const off = await page.evaluate(() => {
+    const letters = [...document.querySelectorAll(".letters i")].map((el) => el.getBoundingClientRect());
+    return [...document.querySelectorAll(".head-link")].map((el, i) => {
+      const [word, letter] = [el.getBoundingClientRect(), letters[i]!];
+      return Math.max(Math.abs(word.left - letter.left), Math.abs(word.right - letter.right), Math.abs(word.top - letter.top));
+    });
   });
-  for (const { x, y } of places) {
-    expect(Math.abs(x)).toBeLessThanOrEqual(1);
-    expect(Math.abs(y)).toBeLessThanOrEqual(14);
-  }
+  expect(off).toHaveLength(4);
+  expect(Math.max(...off)).toBeLessThanOrEqual(1);
   await page.keyboard.press("ArrowUp");
   await folded(false);
+});
+
+for (const theme of ["dark", "light"] as const) {
+  test(`the bar behind the header is see-through over the films, then solid in the page's own colour and grain, ${theme}`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+    await open(page);
+    const bar = page.locator(".top-bar");
+    for (const film of [0, 1, 2]) {
+      if (film) await page.keyboard.press("ArrowDown");
+      await restsOn(page, film);
+      await expect(bar).toHaveCSS("opacity", "0");
+    }
+    // As the last film starts to leave (on a computer the rest of its picture scrolls through first), the bar turns solid, well before the title gets there.
+    await page.evaluate(() => scrollTo(0, scrollY + [...document.querySelectorAll<HTMLElement>(".film-rest")].at(-1)!.offsetHeight + 60));
+    await expect(bar).toHaveAttribute("data-solid");
+    await expect(bar).toHaveCSS("opacity", "1");
+    const found = await page.evaluate(() => {
+      const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      const grains = [...document.querySelectorAll(".grain")].map((grain) => ({
+        from: `${grain.getBoundingClientRect().left} ${grain.getBoundingClientRect().top}`,
+        look: `${getComputedStyle(grain).opacity} ${getComputedStyle(grain).mixBlendMode}`,
+        frames: [...grain.children].map((frame) => (frame as HTMLElement).style.backgroundImage),
+        clock: grain.getAnimations({ subtree: true }).map((move) => Math.round(Number(move.startTime))),
+      }));
+      return {
+        titleBelow: box(".film.last .titles").top - box(".top-bar").bottom,
+        header: box(".head").bottom - box(".top-bar").bottom,
+        colours: [".top-bar", "html"].map((s) => getComputedStyle(document.querySelector(s)!).backgroundColor),
+        grains,
+      };
+    });
+    expect(found.titleBelow).toBeGreaterThan(100);
+    expect(Math.abs(found.header)).toBeLessThanOrEqual(1);
+    expect(found.colours[0]).toBe(found.colours[1]);
+    // The same pictures, from the same corner, in step: otherwise the bar's edge would show.
+    expect(found.grains).toHaveLength(2);
+    expect(found.grains[0]!.frames.every((frame) => frame.startsWith("url("))).toBe(true);
+    expect(found.grains[1]).toEqual(found.grains[0]);
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await expect(bar).toHaveCSS("opacity", "1");
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect(bar).toHaveCSS("opacity", "0");
+  });
+}
+
+test("the shading keeps the words readable and leaves the rest of the film bright", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  // The hardest picture there is: a white one. What is left of it is what the shading lets through.
+  await page.addStyleTag({ content: ".film img { visibility: hidden } .film .frame { background: #fff } .head, .titles, .director, .hud, .grain { visibility: hidden }" });
+  const picture = (await page.screenshot()).toString("base64");
+  const left = await page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = Object.assign(document.createElement("canvas"), { width: innerWidth, height: innerHeight });
+    const pen = canvas.getContext("2d")!;
+    pen.drawImage(image, 0, 0, innerWidth, innerHeight);
+    const at = (x: number, y: number) => pen.getImageData(Math.round(x), Math.round(y), 1, 1).data[0]! / 255;
+    const middle = (s: string) => {
+      const letters = document.createRange();
+      letters.selectNodeContents(document.querySelector(s)!);
+      const { left, top, width, height } = letters.getBoundingClientRect();
+      return at(left + width / 2, top + height / 2);
+    };
+    return { film: at(innerWidth * 0.45, innerHeight * 0.4), name: middle(".name"), client: middle(".film.on .client"), director: middle(".film.on .director") };
+  }, picture);
+  expect(left.film).toBeGreaterThan(0.9);
+  expect(left.name).toBeLessThan(0.38);
+  expect(left.client).toBeLessThan(0.65);
+  expect(left.director).toBeLessThan(0.45);
 });
 
 test("the header goes to Contact", async ({ page, isMobile }) => {
