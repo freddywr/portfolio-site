@@ -15,7 +15,7 @@ export const site = {
   lost: { line: "Right place, wrong page", home: "Home" },
   storm: "https://stormandshelter.com",
   links: {
-    linkedin: "https://www.linkedin.com/in/fred-raistrick-89b632158",
+    linkedin: "https://www.linkedin.com/in/freddy-raistrick-89b632158/",
     instagram: "https://www.instagram.com/freddyraistrick/",
   },
 };

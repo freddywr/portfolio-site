@@ -33,6 +33,53 @@ test("the big last line copies the email address, and nothing is a mail link", a
   await expect(foot(page).getByRole("status")).toContainText(`© ${new Date().getFullYear()} ${site.name}`, { timeout: 4000 });
 });
 
+test("a click or a tap on the big line copies the address and says so in the same big letters", async ({ page, context, isMobile }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await open(page);
+  await toFoot(page);
+  await settled(page);
+  const line = page.locator(".foot .big");
+  const press = async () => {
+    const { x, y } = await middle(line);
+    if (isMobile) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+  };
+  const left = (await line.boundingBox())!.x;
+  await press();
+  await expect(line).toHaveText("Email copied");
+  expect(Math.abs((await line.boundingBox())!.x - left)).toBeLessThan(12); // still on the margin, by its new first letter
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(site.email);
+  await expect(line).toHaveText(site.footerLine, { timeout: 4000 });
+  // A phone browser that refuses the modern way still copies.
+  await page.evaluate(async () => {
+    await navigator.clipboard.writeText("");
+    navigator.clipboard.writeText = () => Promise.reject(new Error("refused"));
+  });
+  await press();
+  await expect(line).toHaveText("Email copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(site.email);
+});
+
+test("the lozenges fall once, and then stay where they landed", async ({ page }) => {
+  await open(page);
+  await toFoot(page);
+  await settled(page);
+  const places = () => page.locator(".loz").evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map(({ x, y }) => ({ x, y: y + scrollY })));
+  const moved = async () => Math.max(...(await places()).map(({ x, y }, i) => Math.hypot(x - landed[i]!.x, y - landed[i]!.y)));
+  const landed = await places();
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(400);
+  await toFoot(page);
+  expect(await moved()).toBeLessThan(2);
+  await page.waitForTimeout(800);
+  expect(await moved()).toBeLessThan(2);
+  // A new width moves the letters: the lozenges are lying round them again at once, not falling.
+  const { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width: width - 40, height });
+  await expect.poll(moved).toBeGreaterThan(10);
+  for (const lozenge of await page.locator(".loz").all()) expect((await middle(lozenge)).y).toBeGreaterThan(height * 0.3);
+});
+
 test("the lozenges fall into view, on or beside the letters, and stay on the screen", async ({ page }) => {
   await open(page);
   await toFoot(page);
@@ -109,13 +156,20 @@ for (const [name, sideways, up, moves] of [["soft", 0, 30, 8], ["hard and at an 
   });
 }
 
-test("one press on the arrow is enough, but moving it gently leaves the page alone", async ({ page }) => {
+test("clicking the arrow or moving it gently leaves the page alone, and the keyboard needs one press", async ({ page }) => {
   await open(page);
   await toFoot(page);
   await settled(page);
   const arrow = page.getByRole("button", { name: "Back to the top" });
   await arrow.evaluate((el) => (el.style.zIndex = "9"));
   const from = await page.evaluate(() => scrollY);
+  const at = await middle(arrow);
+  await page.mouse.click(at.x, at.y);
+  await settled(page);
+  const again = await middle(arrow);
+  await page.mouse.dblclick(again.x, again.y, { delay: 20 });
+  await settled(page);
+  expect(await page.evaluate(() => scrollY)).toBe(from);
   const { x, y } = await middle(arrow);
   await page.mouse.move(x, y);
   await page.mouse.down();

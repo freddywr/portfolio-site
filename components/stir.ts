@@ -7,6 +7,7 @@ type Box = { left: number; top: number; right: number; bottom: number }; // in l
 /**
  * Lets the lamps of the dot strip make way for the mouse or a finger (Fred, 27 Dec 2026). From the first touch the faint field's canvas,
  * which lies behind everything, takes over the drawing of the map, the mark and the clock, so lamps can leave their own picture.
+ * The faint lamps stay put: without them the hole looked blacker than the page around it (Fred, 27 Dec).
  * Only the patch where lamps move is drawn again, and nothing runs once they are home.
  */
 export class Stir {
@@ -117,7 +118,7 @@ export class Stir {
         for (let col = left; col < right; col++) {
           const i = (row * cols + col) * 2;
           const [x, y] = [col * side + off[i]! * k, row * side + off[i + 1]! * k];
-          if (glow > 0.002) pixels!.stamp(speck, side, x, y, glow);
+          if (glow > 0.002) pixels!.stamp(speck, side, col * side, row * side, glow);
           for (const { board, col: c, row: r } of this.parts) {
             if (col < c || col >= c + board.cols || row < r || row >= r + board.rows) continue;
             const level = board.levels[(row - r) * board.cols + col - c]!;

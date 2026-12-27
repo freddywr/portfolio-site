@@ -149,14 +149,14 @@ export class Board {
     });
   }
 
-  /** The land runs off the left of the screen and fades out on its other three sides. Returns where Cardiff is, in pixels. */
+  /** The land runs off the left of the screen and fades out on its other sides. On phones it fades on the left too, or bits of Canada stick to the edge. Returns where Cardiff is, in pixels. */
   drawMap(world: World, phone: Phone) {
     const { cols, rows, p } = this;
     const [width, height] = [cols * p, rows * p];
     const degrees = (phone ? 150 : 224) / width; // that one pixel covers
     const top = mercator(71);
     const middle = 8;
-    const fade = phone ? { top: 24, right: 50, bottom: 40 } : { top: 40, right: 110, bottom: 70 };
+    const fade = phone ? { left: 50, top: 24, right: 50, bottom: 40 } : { left: 0, top: 40, right: 110, bottom: 70 };
     // Each lamp looks at nine points around it, so thin coasts and islands are not lost.
     const around = [-1, 0, 1].map((n) => (n * p * degrees) / 3);
     const lats = Array.from({ length: rows }, (_, row) => around.map((d) => latitude(top - (row + 0.5) * p * degrees + d)));
@@ -174,7 +174,7 @@ export class Board {
           if (found === 2) uk++;
         }
       if (uk > 3) return 1;
-      return land > 4 ? 0.45 * ease(y / fade.top) * ease((width - x) / fade.right) * ease((height - y) / fade.bottom) : 0;
+      return land > 4 ? 0.45 * ease(x / fade.left) * ease(y / fade.top) * ease((width - x) / fade.right) * ease((height - y) / fade.bottom) : 0;
     });
     const onLamp = (v: number) => (Math.floor(v / p) + 0.5) * p;
     return { x: onLamp((HOME.lon - middle) / degrees + width / 2), y: onLamp((top - mercator(HOME.lat)) / degrees) };

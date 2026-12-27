@@ -86,6 +86,18 @@ for (const width of [320, 390, 1000, 1440, 2560]) {
   });
 }
 
+test("on phones the land fades out before the edge of the screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await jumpTo(page, ".here", 200);
+  await expect(page.locator(".here")).toHaveAttribute("data-lit");
+  const edge = await page.locator(".here .map").evaluate((map: HTMLCanvasElement) => {
+    const each = map.width / map.getBoundingClientRect().width;
+    return Math.max(...map.getContext("2d")!.getImageData(0, 0, Math.round(6 * each), map.height).data.filter((_, i) => i % 4 === 3));
+  });
+  expect(edge).toBeLessThan(12);
+});
+
 test("the strip draws and the clock ticks on a computer too busy to keep up with the scroll", async ({ page, isMobile }) => {
   await lateReports(page);
   await page.goto("/");
@@ -114,7 +126,19 @@ test("the lamps make way for the mouse or a finger, come back, and never hold up
       },
       [x, y],
     );
-  const before = await lit();
+  /** The brightest pixel of the faint lamps, in the same spot. */
+  const faint = () =>
+    page.locator(".here .field").evaluate(
+      (field, [cx, cy]) => {
+        const canvas = field as HTMLCanvasElement;
+        const at = canvas.getBoundingClientRect();
+        const k = canvas.width / at.width;
+        return Math.max(...canvas.getContext("2d")!.getImageData((cx! - at.left - 8) * k, (cy! - at.top - 8) * k, 16 * k, 16 * k).data.filter((_, i) => i % 4 === 3));
+      },
+      [x, y],
+    );
+  const [before, behind] = [await lit(), await faint()];
+  expect(behind).toBeGreaterThan(10);
   expect(before).toBeGreaterThan(0.2);
   const finger = (type: string) =>
     page.evaluate(
@@ -129,6 +153,7 @@ test("the lamps make way for the mouse or a finger, come back, and never hold up
   if (isMobile) expect(await finger("touchstart")).toBe(false);
   else await page.mouse.move(x, y);
   await expect.poll(lit).toBe(0);
+  await expect.poll(async () => Math.abs((await faint()) - behind)).toBeLessThanOrEqual(3); // the hole looks like the page around it (Fred, 27 Dec)
   if (isMobile) await finger("touchend");
   else await page.mouse.move(x, 5);
   await expect.poll(lit).toBeCloseTo(before, 1);

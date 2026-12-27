@@ -1,10 +1,10 @@
 /**
  * The lozenges at the foot of the page, using the Matter physics library.
  *
- * - They fall in when the footer comes into view, and again each time it comes back.
+ * - They fall in the first time the footer comes into view, and then stay where they are (Fred, 27 Dec).
  * - They land on the letters of the title, whose baseline is the floor.
- * - Each can be held, pulled and thrown. A double click opens it; the arrow only needs one.
- * - Throw the arrow up, however hard, and it leaves through the top and takes the page with it.
+ * - Each can be held, pulled and thrown. A double click opens it.
+ * - Throw the arrow up, however hard, and it leaves through the top and takes the page with it. Clicking it does nothing (Fred, 27 Dec).
  *
  * They are real links and buttons, so the keyboard works as usual. Only loaded when the footer is near, and never with reduced motion.
  */
@@ -22,9 +22,7 @@ const FASTEST = 38;
 export type Lozenge = {
   /** What a double click does, shown after the first click. */
   hint?: string;
-  /** One click opens it. */
-  once?: boolean;
-  /** Thrown up, it takes the page back to the top. */
+  /** Thrown up, it takes the page back to the top. That is the only way: a click does nothing. */
   flies?: boolean;
 };
 type Loose = { body: MatterBody; el: HTMLElement; lozenge: Lozenge; inside: boolean; held: boolean; thrown: boolean };
@@ -43,6 +41,7 @@ export function startPit({ box, title, small, lozenges, say }: Pit) {
   let frame = 0;
   let last = 0;
   let onScreen = false;
+  let fallen = false;
 
   function build() {
     width = box.clientWidth;
@@ -80,8 +79,14 @@ export function startPit({ box, title, small, lozenges, say }: Pit) {
       return { body, el, lozenge: lozenges[i]!, inside: false, held: false, thrown: false };
     });
     Composite.add(engine.world, [...solids, ...items.map(({ body }) => body)]);
+    // A new width moves the letters. They have fallen once already, so all of it happens unseen.
+    if (fallen) for (let i = 0; i < 900; i++) move();
     draw();
   }
+  const move = () => {
+    Engine.update(engine, STEP);
+    items.forEach(keepIn);
+  };
 
   /** `speed` is in pixels a millisecond. */
   function launch(item: Loose, speed: number) {
@@ -114,16 +119,14 @@ export function startPit({ box, title, small, lozenges, say }: Pit) {
   }
   function tick(now: number) {
     let left = Math.min(50, now - last);
-    for (; left >= STEP; left -= STEP) {
-      Engine.update(engine, STEP);
-      items.forEach(keepIn);
-    }
+    for (; left >= STEP; left -= STEP) move();
     last = now - left;
     draw();
     frame = requestAnimationFrame(tick);
   }
   const run = () => {
     if (frame || !onScreen) return;
+    fallen = true;
     last = performance.now();
     frame = requestAnimationFrame(tick);
   };
@@ -133,7 +136,7 @@ export function startPit({ box, title, small, lozenges, say }: Pit) {
   };
 
   els.forEach((el, i) => {
-    const { hint, once, flies } = lozenges[i]!;
+    const { hint, flies } = lozenges[i]!;
     const at = ({ clientX, clientY }: PointerEvent) => {
       const { left, top } = box.getBoundingClientRect();
       return { x: clientX - left, y: clientY - top };
@@ -205,7 +208,7 @@ export function startPit({ box, title, small, lozenges, say }: Pit) {
         lastTap = 0;
         return;
       }
-      if (once || event.timeStamp - lastTap < 420) {
+      if (!flies && event.timeStamp - lastTap < 420) {
         lastTap = 0;
         opens = true;
         return;
@@ -235,7 +238,6 @@ export function startPit({ box, title, small, lozenges, say }: Pit) {
       if (!entry.isIntersecting) {
         onScreen = false;
         halt();
-        build(); // back above, ready to fall again
       } else if (entry.intersectionRatio >= 0.33) {
         onScreen = true;
         run();
