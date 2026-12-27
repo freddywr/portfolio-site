@@ -88,6 +88,15 @@ export function startReel(reel: HTMLElement, holds: number[]): { stop: () => voi
     videos[0]?.load();
   }
 
+  // On a weak signal the other films' stills would hold up the opening film, so CSS keeps them out until it moves
+  // (hidden lazy pictures aren't fetched). Any touch, scroll or key brings them in at once, and so does 5 seconds.
+  const bringStills = () => {
+    reel.dataset.stills = "";
+  };
+  const opening = videos[0];
+  if (reduced || saveData || !opening || opening.currentTime > 0) bringStills();
+  const stillsTimer = window.setTimeout(bringStills, 5000);
+
   // ---- which film is showing ---------------------------------------------------------------------
   const show = (index: number) => {
     if (index === current) return;
@@ -298,6 +307,8 @@ export function startReel(reel: HTMLElement, holds: number[]): { stop: () => voi
     if (videos[current]?.paused) playCurrent();
   };
   for (const type of ["touchend", "click", "keydown"]) addEventListener(type, onTouch, { passive: true, signal });
+  for (const type of ["touchstart", "wheel", "scroll", "keydown", "pointerdown"]) addEventListener(type, bringStills, { passive: true, signal });
+  opening?.addEventListener("playing", bringStills, { signal });
   document.addEventListener("visibilitychange", playCurrent, { signal });
   hint.addEventListener("click", onHint, { signal });
   void document.fonts.ready.then(measure);
@@ -309,6 +320,7 @@ export function startReel(reel: HTMLElement, holds: number[]): { stop: () => voi
       events.abort();
       clearTimeout(holdTimer);
       clearTimeout(settleTimer);
+      clearTimeout(stillsTimer);
       cancelAnimationFrame(paintFrame);
       cancelAnimationFrame(glideFrame);
       videos.forEach((video) => video?.pause());

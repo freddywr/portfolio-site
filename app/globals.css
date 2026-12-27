@@ -136,6 +136,8 @@ ul { list-style: none; }
    and shading stay put while reel.ts scrolls the picture through behind them, over the length of .film-rest. */
 .frame { position: absolute; inset: 0 0 auto; aspect-ratio: var(--ratio); min-height: 100%; will-change: transform; }
 .film-rest { height: max(0px, calc(100vw / var(--ratio) - max(100svh, 300px))); }
+/* The other films' stills wait until the opening film moves (reel.ts). Without scripts they come straight away. */
+@media (scripting: enabled) { .reel:not([data-stills]) .film-rest ~ .film picture { display: none; } }
 .film img, .film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* The clip fades in over the still as SLAPS does it: 0.4s, slow then quick (Fred, 23 Dec). */
 .film video, .tile video { opacity: 0; transition: opacity 0.4s ease-in; }
