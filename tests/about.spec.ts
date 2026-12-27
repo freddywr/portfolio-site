@@ -287,7 +287,7 @@ for (const width of [320, 390, 1000, 1440]) {
         offLeft: cards.filter((card) => !tiles.some((tile) => near(tile.left, box(card).left))).map((card) => card.className),
         offRight: cards.filter((card) => !tiles.some((tile) => near(tile.right, box(card).right))).map((card) => card.className),
         // The last card of each column ends on the same line.
-        ends: innerWidth > 1000 ? [".c-photos", ".c-clients", ".c-awards"].filter((card) => !near(box(document.querySelector(card)!).bottom, grid.bottom)) : [],
+        ends: innerWidth > 1000 ? [".c-background", ".c-clients", ".c-awards"].filter((card) => !near(box(document.querySelector(card)!).bottom, grid.bottom)) : [],
         cutOff: text.filter((el) => box(el).right > box(el.closest(".card")!).right - 12 || el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent),
       };
     });

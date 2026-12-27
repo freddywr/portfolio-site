@@ -468,13 +468,12 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .glass svg { position: absolute; }
 @media (prefers-reduced-transparency: reduce) { .glass { background: #1c1c1c; } .glass.bright { background: #fff; } }
 
-.c-background { font-size: 14px; line-height: 21px; color: var(--quiet); }
+.c-background { flex: 1 1 auto; display: flex; flex-direction: column; font-size: 14px; line-height: 21px; color: var(--quiet); }
 .c-background .lab, .c-background b { color: var(--ink); font-weight: 400; }
 .c-background p + p { margin-top: var(--s3); }
-.signature { display: block; width: 111px; height: auto; margin-top: 20px; }
+.signature { display: block; width: 111px; height: auto; margin-top: auto; padding-top: 20px; box-sizing: content-box; }
 /* The signature, award logos and licence logos are white on transparent, so light mode just flips them to black. */
 [data-theme="light"] :is(.signature, .award img, .licence img) { filter: invert(1); }
-.c-photos { flex: 1 1 auto; min-height: 320px; padding: 0; }
 
 .rows { display: grid; gap: 15px; }
 .row { display: grid; grid-template-columns: 84px 1fr; }
@@ -582,7 +581,6 @@ button.tile:focus-visible { outline-offset: -4px; outline-color: #fff; }
   .c-licences { order: 4; }
   .c-awards { order: 5; }
   .c-clients { order: 6; }
-  .c-photos { order: 7; flex: none; aspect-ratio: 1; }
   .climber.two { flex-basis: 260px; }
 }
 

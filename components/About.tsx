@@ -53,9 +53,6 @@ export function About() {
             ))}
             <Image className="signature" src="/about/signature.webp" alt={`${site.name}’s signature`} width={326} height={104} unoptimized />
           </div>
-          <div className="card c-photos">
-            <span className="miss label">Image missing</span>
-          </div>
         </div>
 
         <div className="card c-education">
