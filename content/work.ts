@@ -20,7 +20,7 @@ export type Project = {
   tags: FilmType[];
   /** What Fred was on this film, as on his CV. Shown under the player. */
   role: string;
-  /** Leave it out until Fred gives us the name: the player then shows Fred's role alone. */
+  /** Not shown at the moment: the player has Fred's role alone (Fred, 27 Dec 2026). */
   director?: string;
   /** The film's width divided by its height. Only for films squarer than 3:2: upright phones then give them a taller space. */
   shape?: number;

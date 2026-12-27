@@ -1,7 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { homeFilms } from "../content/films";
-import { site } from "../content/site";
 import { filmName, work } from "../content/work";
 
 const first = work.find((project) => project.vimeo && project.still)!;
@@ -92,7 +91,7 @@ test("the progress line jumps by key and by pointer", async ({ page }) => {
   await expect(button("Play")).toBeVisible();
   const seconds = async () => Number(await slider.inputValue());
   const before = await seconds();
-  await page.keyboard.press("ArrowRight");
+  await slider.press("ArrowRight");
   await expect.poll(seconds).toBeCloseTo(before + 5, 0);
   const line = (await slider.boundingBox())!;
   await page.mouse.click(line.x + line.width / 2, line.y + line.height / 2);
@@ -178,6 +177,9 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1000, 700], 
         left: play!.left, right: innerWidth - full!.right,
         overlap: Math.max(name!.bottom - screen!.top, screen!.bottom - play!.top),
         crossGap: cross!.left - Math.max(...[...document.querySelectorAll(".film-name span")].map((s) => s.getBoundingClientRect().right)),
+        // The arrows' points, the film's middle and the row of controls.
+        arrows: [".step.back", ".step.on"].map((s) => document.querySelector(`.player ${s} path`)!.getBoundingClientRect()).map(({ left, right, top, bottom }) => ({ left, right: innerWidth - right, middle: (top + bottom) / 2 })),
+        middle: (screen!.top + screen!.bottom) / 2, controls: document.querySelector(".player .controls-row")!.getBoundingClientRect().bottom, sound: box(".c-sound").left,
         tall: innerHeight - Math.max(full!.bottom, ...[...document.querySelectorAll(".creds p")].map((line) => line.getBoundingClientRect().bottom)), screen: screen!.height, gap: play!.top - screen!.bottom,
       };
     });
@@ -186,20 +188,87 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1000, 700], 
     expect(m.overlap).toBeLessThanOrEqual(0);
     expect(m.crossGap).toBeGreaterThanOrEqual(0);
     expect(m.tall).toBeGreaterThan(0);
+    const [back, on] = m.arrows;
+    if (width <= 600) {
+      expect(Math.abs(back!.left - m.sound)).toBeLessThan(8); // under the sound and full screen icons
+      expect(back!.middle).toBeGreaterThan(m.controls);
+    } else {
+      expect(Math.abs(back!.left - m.margin)).toBeLessThanOrEqual(2);
+      expect(Math.abs(on!.right - m.margin)).toBeLessThanOrEqual(2);
+      expect(Math.abs(back!.middle - m.middle)).toBeLessThanOrEqual(1);
+    }
+    expect(Math.abs(back!.middle - on!.middle)).toBeLessThan(0.5);
     if (width <= 600) expect(m.gap).toBeLessThan(64); // phones: the controls stay with the film
     else expect(m.screen).toBeGreaterThan(height * 0.55);
   });
 }
 
-test("the director and Fred's own role show under the film, and step aside in full screen", async ({ page }) => {
+test("Fred's role shows under the film, without the director, and steps aside in full screen", async ({ page }) => {
   const { player, button } = await open(page);
   await expect(button("Pause")).toBeVisible();
   const lines = player.locator(".creds p");
-  await expect(lines).toHaveText([`Director ${first.director}`, `${first.role} ${site.name}`]);
+  await expect(lines).toHaveText([`Role: ${first.role}`]);
+  await expect(player).not.toContainText(first.director!);
   const film = (await player.locator(".screen").boundingBox())!;
   for (const line of await lines.all()) expect((await line.boundingBox())!.y).toBeGreaterThanOrEqual(film.y + film.height);
   await button("Full screen").click();
   await expect(lines.first()).toBeHidden();
+});
+
+const films = work.filter(({ vimeo }) => vimeo);
+const showing = (page: Page, project: (typeof work)[number]) => expect(page.getByRole("dialog", { name: filmName(project), exact: true })).toBeVisible();
+
+test("the arrows go to the next film and the one before, in the wall's order, round and round", async ({ page }) => {
+  const { tile, player, button } = await open(page);
+  await expect(button("Pause")).toBeVisible();
+  await player.getByRole("button", { name: /^Next film/ }).click();
+  await showing(page, films[1]!);
+  await expect(page.locator(".player .poster")).toHaveClass(/gone/); // it starts by itself
+  await expect(page.locator(".player iframe")).toHaveCount(1);
+  await page.locator(".step.back").click();
+  await page.locator(".step.back").click();
+  await showing(page, films.at(-1)!);
+  // The arrow keys do the same, and a keyboard stays on the arrow it pressed.
+  await page.keyboard.press("ArrowRight");
+  await showing(page, films[0]!);
+  await page.keyboard.press("ArrowLeft");
+  await showing(page, films.at(-1)!);
+  await page.locator(".step.on").press("Enter");
+  await showing(page, films[0]!);
+  await expect(page.locator(".step.on")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(tile).toBeFocused();
+});
+
+test("the arrows keep to the filter", async ({ page }) => {
+  await standIn(page);
+  await page.goto("/");
+  const type = "Mixed Media";
+  const some = films.filter(({ tags }) => tags.includes(type));
+  expect(some.length).toBeGreaterThan(1);
+  await page.getByRole("button", { name: "Filter" }).click();
+  await page.getByRole("button", { name: type }).click();
+  await page.locator(".wall li:visible .tile").first().press("Enter");
+  for (const film of [...some, some[0]!]) {
+    await showing(page, film);
+    await page.locator(".step.on").click();
+  }
+});
+
+test("full screen and sound off both carry over to the next film", async ({ page }) => {
+  const { button } = await open(page);
+  await expect(button("Pause")).toBeVisible();
+  await button("Mute").click();
+  await button("Full screen").click();
+  await expect(page.locator(".stage")).toHaveClass(/full/);
+  await page.locator(".step.on").click();
+  await showing(page, films[1]!);
+  await expect(page.locator(".stage")).toHaveClass(/full/);
+  await expect(page.getByRole("button", { name: "Exit full screen" })).toBeVisible();
+  await expect(page.locator(".player .poster")).toHaveClass(/gone/);
+  await expect(page.getByRole("button", { name: "Unmute" })).toBeVisible();
+  await expect(page.locator(".stage")).toHaveClass(/idle/, { timeout: 4000 }); // and the arrows slip away with the rest
+  await expect(page.locator(".step.on")).toHaveCSS("opacity", "0");
 });
 
 test("a square film fills the width of an upright phone", async ({ page }) => {
