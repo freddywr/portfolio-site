@@ -213,6 +213,82 @@ test('the four words close up into the letters of "Menu" when the page moves, an
   await folded(false);
 });
 
+test('on phones "Creative Producer" closes up into the end of the name when the page moves, and comes back at the top', async ({ page, isMobile }) => {
+  await open(page);
+  const link = page.getByRole("link", { name: `${site.name} ${site.role}` }); // screen readers always get both
+  const role = link.locator(".role > span");
+  await expect(role).toHaveText(site.role.split(" "));
+  const folded = async (yes: boolean) => {
+    for (const word of await role.all()) await expect(word).toHaveCSS("opacity", yes ? "0" : "1");
+    await expect(link.locator(".who")).toHaveCSS("opacity", "1");
+  };
+  await folded(false);
+  await page.keyboard.press("ArrowDown");
+  await restsOn(page, 1);
+  await folded(isMobile);
+  if (!isMobile) return; // there is room for it on a computer
+  // Each word has closed up into the place of its own letter, the C and the K.
+  await page.waitForTimeout(300);
+  const off = await page.evaluate(() => {
+    const name = document.querySelector(".name .who")!.firstChild as Text;
+    const words = [...document.querySelectorAll(".name .role > span")];
+    return words.map((el, i) => {
+      const range = document.createRange();
+      range.setStart(name, name.length - words.length + i);
+      range.setEnd(name, name.length - words.length + i + 1);
+      const [word, letter] = [el.getBoundingClientRect(), range.getBoundingClientRect()];
+      return Math.max(Math.abs(word.left - letter.left), Math.abs(word.right - letter.right));
+    });
+  });
+  expect(off).toHaveLength(2);
+  expect(Math.max(...off)).toBeLessThanOrEqual(1);
+  // The space it leaves belongs to the film again: only the name itself goes to the top.
+  const box = (await role.first().evaluate((el) => ({ x: (el as HTMLElement).offsetLeft + 20, y: el.getBoundingClientRect().top + 10 })))!;
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)!.closest(".head") === null, box)).toBe(true);
+  await page.keyboard.press("ArrowUp");
+  await folded(false);
+});
+
+test("the light/dark button sits in the middle of the letters, wherever a browser puts them in their line", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await page.addStyleTag({ content: "main, footer, .top-bar, .grain { visibility: hidden !important }" });
+  /** The middle of what is really drawn, from the picture. */
+  const middles = async () => {
+    const picture = (await page.screenshot({ clip: { x: 0, y: 0, width: page.viewportSize()!.width, height: 80 } })).toString("base64");
+    return page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const scale = image.width / innerWidth;
+      const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
+      const pen = canvas.getContext("2d")!;
+      pen.drawImage(image, 0, 0);
+      const shown = [".who", ".theme-disc", ".links", ".letters"].map((s) => document.querySelector(s)!).filter((el) => el.getClientRects().length && !el.closest("[inert]"));
+      return shown.map((el) => {
+        const { left, width } = el.getBoundingClientRect();
+        const { data: dots } = pen.getImageData(Math.floor(left * scale), 0, Math.ceil(width * scale), canvas.height);
+        const lit = [...Array(canvas.height).keys()].filter((y) => dots.subarray(y * Math.ceil(width * scale) * 4, (y + 1) * Math.ceil(width * scale) * 4).some((v, i) => i % 4 === 1 && v > 127));
+        return (lit[0]! + lit.at(-1)! + 1) / 2 / scale;
+      });
+    }, picture);
+  };
+  const [name, button, menuWords] = await middles();
+  expect(Math.abs(button! - name!)).toBeLessThanOrEqual(0.75);
+  expect(Math.abs(menuWords! - name!)).toBeLessThanOrEqual(0.75);
+  // iPhones set this font lower in its line than Chrome on Linux does. Here it goes lower too, and the button has to go with it.
+  await page.evaluate(async () => {
+    const family = getComputedStyle(document.querySelector(".name")!).fontFamily.split(",")[0]!.replaceAll('"', "");
+    const face = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).find((rule): rule is CSSFontFaceRule => rule instanceof CSSFontFaceRule && rule.style.getPropertyValue("font-family").replaceAll('"', "") === family && rule.cssText.includes("url("))!;
+    const file = new URL(face.cssText.match(/url\("?([^")]+)/)![1]!, face.parentStyleSheet!.href!).href;
+    document.fonts.add(await new FontFace("lower", `url("${file}")`, { ascentOverride: "110%", descentOverride: "10%", lineGapOverride: "0%" }).load());
+    document.head.append(Object.assign(document.createElement("style"), { textContent: ".head * { font-family: lower !important }" }));
+  });
+  const [lowName, lowButton] = await middles();
+  expect(lowName! - name!).toBeGreaterThan(1.5);
+  expect(Math.abs(lowButton! - lowName!)).toBeLessThanOrEqual(0.75);
+});
+
 for (const theme of ["dark", "light"] as const) {
   test(`the bar behind the header is see-through over the films, then solid in the page's own colour and grain, ${theme}`, async ({ page }) => {
     await page.addInitScript((t) => localStorage.setItem("theme", t), theme);

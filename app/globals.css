@@ -68,27 +68,31 @@ ul { list-style: none; }
 .head a, .head button { pointer-events: auto; }
 .name { font: 400 var(--size)/0.85 var(--display); letter-spacing: -0.02em; text-transform: uppercase; white-space: nowrap; }
 .name .role { color: rgba(255, 255, 255, 0.75); margin-left: 0.18em; }
-.controls { position: relative; display: flex; align-items: center; gap: var(--s3); height: 29px; }
+.name .role > span { display: inline-block; }
+.controls { position: relative; display: flex; gap: var(--s3); }
 
 .menu-btn { display: block; }
 .letters { display: flex; transition: opacity 0.3s var(--ease); }
 .letters i { font-style: normal; }
 @media (hover: hover) { .menu-btn:hover .letters { opacity: 0.6; } }
 
-/* A ring, half filled, that turns half way round. */
-.theme-btn { display: block; transition: transform 0.5s var(--ease); }
-.theme-disc { position: relative; display: block; width: 22px; height: 22px; border: 1.5px solid #fff; border-radius: 50%; overflow: hidden; transition: transform 0.5s var(--ease); }
+/* A ring, half filled, that turns half way round. It stands in a line of the header's own type and is raised off the baseline to the middle of the
+   capitals (0.75em tall), so it is level with the name and "Menu" in every browser: iPhones set these letters 1px lower than Chrome on Linux does. The margin keeps it from
+   stretching the line. */
+.theme-btn { --disc: 22px; display: block; transition: transform 0.5s var(--ease); }
+.theme-disc { position: relative; display: inline-block; margin: -4px 0; vertical-align: calc((0.75em - var(--disc)) / 2 + 4px); width: var(--disc); height: var(--disc); border: 1.5px solid #fff; border-radius: 50%; overflow: hidden; transition: transform 0.5s var(--ease); }
 .theme-disc::before { content: ""; position: absolute; inset: 0 50% 0 0; background: #fff; }
 [data-theme="light"] .theme-disc { transform: rotate(180deg); }
 
 /* Four words that each close up into one letter of "Menu" once the page moves (Fred, 27 Dec). Controls.tsx says how far. */
 .links { display: flex; gap: var(--s3); }
-.head-link, .letters { font: 400 var(--size)/0.85 var(--display); letter-spacing: -0.02em; text-transform: uppercase; text-rendering: geometricPrecision; }
-.head-link { position: relative; transition: transform 0.5s var(--ease), opacity 0.3s var(--ease); }
+.head-link, .letters, .theme-btn { font: 400 var(--size)/0.85 var(--display); letter-spacing: -0.02em; text-transform: uppercase; text-rendering: geometricPrecision; }
+.head-link { position: relative; }
+.head-link, .name .role > span { transition: transform 0.5s var(--ease), opacity 0.3s var(--ease); }
 .head-link::after { content: ""; position: absolute; inset: -8px -10px; }
 .head-link:hover { opacity: 0.6; }
 @media (min-width: 601px) {
-  .controls .menu-btn { position: absolute; right: 0; opacity: 0; pointer-events: none; transition: opacity 0.2s var(--ease); }
+  .controls .menu-btn { position: absolute; right: 0; top: 0; opacity: 0; pointer-events: none; transition: opacity 0.2s var(--ease); }
   .controls[data-folded] .menu-btn { opacity: 1; pointer-events: auto; transition: opacity 0.12s linear 0.36s; }
   .controls[data-folded] .links a { pointer-events: none; }
   .controls[data-folded] .head-link { opacity: 0; transform: translateX(var(--dx)) scaleX(var(--sx)); transition: transform 0.5s var(--ease), opacity 0.12s linear 0.38s; }
@@ -105,14 +109,17 @@ ul { list-style: none; }
 @media (max-width: 600px) {
   .top-bar { height: 56px; }
   .head { --size: 28px; }
-  .controls { height: 24px; gap: var(--s2); }
+  .controls { gap: var(--s2); }
   .links { display: none; }
-  .theme-disc { width: 20px; height: 20px; }
+  .theme-btn { --disc: 20px; }
+  /* "Creative Producer" closes up into the last letters of the name, as the menu words do on a computer (Fred, 27 Dec). Name.tsx says how far. */
+  .name[data-folded] .role > span { opacity: 0; transform: translateX(var(--dx)) scaleX(var(--sx)); transition: transform 0.5s var(--ease), opacity 0.12s linear 0.38s; }
+  .name[data-folded] { pointer-events: none; }
+  .name[data-folded] .who { pointer-events: auto; }
 }
-/* Smaller phones: the name and "Menu" shrink with the screen, so the name always stops 20px short of the light/dark button, and both stay centred on it. */
+/* Smaller phones: the name and "Menu" shrink with the screen, so the name always stops 20px short of the light/dark button, and the row keeps its middle. */
 @media (max-width: 395px) {
-  .head { --size: calc((100vw - 80px) * 0.0887); }
-  .name { margin-top: calc((28px - var(--size)) * 0.43); }
+  .head { --size: calc((100vw - 80px) * 0.0887); padding-top: calc(var(--s2) + (28px - var(--size)) * 0.43); }
 }
 
 /* ---- Menu ---- */

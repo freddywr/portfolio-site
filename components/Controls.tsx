@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { menu } from "@/content/site";
+import { hasMoved, sendTo } from "./fold";
 import { Menu } from "./Menu";
 import { ThemeSwitch } from "./ThemeSwitch";
 
@@ -35,20 +36,17 @@ function foldWords(box: HTMLElement) {
   const { signal } = events;
 
   const fold = () => {
-    const folded = phone.matches || scrollY > 40;
+    const folded = phone.matches || hasMoved();
     if (folded === nav.inert && folded !== button.inert) return;
     box.toggleAttribute("data-folded", folded);
     nav.inert = folded;
     button.inert = !folded;
   };
-  /** How far each word has to travel. offsetLeft ignores transforms, so this is safe at any moment. */
   const measure = () => {
     if (phone.matches) return;
     words.forEach((word, i) => {
       const letter = letters[i]!;
-      const to = button.offsetLeft + letter.offsetLeft + letter.offsetWidth / 2;
-      word.style.setProperty("--dx", `${to - word.offsetLeft - word.offsetWidth / 2}px`);
-      word.style.setProperty("--sx", String(letter.offsetWidth / word.offsetWidth));
+      sendTo(word, button.offsetLeft + letter.offsetLeft, letter.offsetWidth);
     });
     box.style.setProperty("--shift", `${nav.offsetWidth - button.offsetWidth}px`);
   };
