@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { about, awards, clients, experience, testimonials } from "../content/about";
-import { site } from "../content/site";
+import { brands, site } from "../content/site";
 import { goTo } from "./helpers";
 
 const strips = [".climber.one ul", ".climber.two ul", ".strip", ".logos ul"];
@@ -19,6 +19,7 @@ test("the header goes to About, which holds the current job, clients and testimo
   for (const { name } of clients) await expect(section.locator(".c-clients").getByAltText(name, { exact: true })).toBeAttached();
   // Everything in a strip is there twice so it can loop, but is read out once.
   await expect(section.locator(".c-clients li:not([aria-hidden])")).toHaveCount(clients.length);
+  for (const { name } of brands) expect(clients.filter((client) => client.name === name), `${name}, from the home strip, is here once`).toHaveLength(1); // Fred, 27 Dec
   await expect(page.locator(".strip figure:not([aria-hidden])")).toHaveCount(testimonials.length);
 });
 
@@ -147,22 +148,23 @@ test("the strips slow down under the mouse but never stop", async ({ page, isMob
   }
 });
 
-test("the testimonials can be held, pulled and flicked, and drift on afterwards", async ({ page }) => {
+for (const [what, box, moving] of [["testimonials", ".slider", ".strip"], ["logos", ".logos", ".logos ul"]] as const) test(`the ${what} can be held, pulled and flicked, and drift on afterwards`, async ({ page }) => {
   await page.goto("/");
-  const slider = page.locator(".slider");
-  await slider.scrollIntoViewIfNeeded();
+  const slider = page.locator(box);
+  await slider.evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 300));
+  await expect.poll(() => page.locator(moving).evaluate((el) => el.getAnimations()[0]?.playState)).toBe("running");
   const { x, y, width } = (await slider.boundingBox())!;
-  const at = () => page.locator(".strip").evaluate((strip) => strip.getBoundingClientRect().left);
-  const [from, middle] = [x + width * 0.8, y + 80];
+  const at = () => page.locator(moving).evaluate((strip) => strip.getBoundingClientRect().left);
+  const [from, middle] = [x + width * 0.8, y + 23];
   await page.mouse.move(from, middle);
   await page.mouse.down();
-  await expect.poll(() => rate(page, ".strip")).toBe(0); // it stands still in the hand
+  await expect.poll(() => rate(page, moving)).toBe(0); // it stands still in the hand
   const start = await at();
   await page.mouse.move(from - 150, middle, { steps: 5 });
   await expect.poll(async () => Math.round((await at()) - start)).toBe(-150); // and follows it exactly
   await page.waitForTimeout(150);
   await page.mouse.up(); // set down, not thrown
-  await expect.poll(() => rate(page, ".strip")).toBeGreaterThan(0);
+  await expect.poll(() => rate(page, moving)).toBeGreaterThan(0);
   await page.mouse.down();
   const before = await at();
   await page.mouse.move(from - 250, middle, { steps: 3 });
@@ -180,13 +182,12 @@ test("an award shows Fred's role from the keyboard too", async ({ page }) => {
   await expect(award.locator(".role > span")).toHaveCSS("opacity", "1");
 });
 
-test("Fred's name steps aside while a card is behind it", async ({ page }) => {
+test("Fred's name stays while the cards pass, behind the solid bar", async ({ page }) => {
   await page.goto("/");
   const name = page.locator(".head .name");
   await expect(name).toHaveCSS("opacity", "1");
   await page.locator(".c-background").evaluate((card) => scrollTo(0, card.getBoundingClientRect().top + scrollY - 10));
-  await expect(name).toHaveCSS("opacity", "0");
-  await page.evaluate(() => scrollTo(0, 0));
+  await expect(page.locator(".top-bar")).toHaveCSS("opacity", "1");
   await expect(name).toHaveCSS("opacity", "1");
 });
 
@@ -247,16 +248,17 @@ test("every logo and the headshot load", async ({ page }) => {
   await expect.poll(() => pictures.evaluateAll((found) => (found as HTMLImageElement[]).filter((img) => !img.complete || !img.naturalWidth).map((img) => img.src))).toEqual([]);
 });
 
-test("reduced motion: everything is there at once, and the testimonials scroll by hand", async ({ page }) => {
+test("reduced motion: everything is there at once, and the testimonials and the logos scroll by hand", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await expect(page.locator(".c-awards .rise").first()).toHaveCSS("opacity", "1");
   for (const strip of strips) expect(await page.locator(strip).evaluate((el) => el.getAnimations().filter((a) => a.playState === "running").length)).toBe(0);
-  const slider = page.locator(".slider");
-  await expect(slider).toHaveAttribute("tabindex", "0");
-  await slider.focus();
-  await page.keyboard.press("ArrowRight");
-  await expect.poll(() => slider.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  for (const slider of [page.locator(".slider"), page.locator(".logos")]) {
+    await expect(slider).toHaveAttribute("tabindex", "0");
+    await slider.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => slider.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  }
 });
 
 for (const theme of ["dark", "light"] as const) {

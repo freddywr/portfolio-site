@@ -3,6 +3,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { site } from "../content/site";
 import { lateReports, open } from "./helpers";
 
+test.describe.configure({ timeout: 60_000 }); // some tests wait for the lozenges more than once
+
 const foot = (page: Page) => page.getByRole("contentinfo");
 const toFoot = (page: Page) => page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
 const middle = (el: Locator) =>
@@ -10,16 +12,33 @@ const middle = (el: Locator) =>
     const { left, top, width, height } = node.getBoundingClientRect();
     return { x: left + width / 2, y: top + height / 2 };
   });
-/** Waits until the lozenges have fallen and come to rest. */
+/** Waits until the lozenges have fallen and come to rest: 3 to 7 seconds, and up to 14 on a machine four times slower. */
 const settled = async (page: Page) => {
-  const places = () => page.locator(".loz").evaluateAll((all) => all.map((el) => (el as HTMLElement).style.transform.replace(/\.\d+/g, "")).join());
+  const places = () => page.locator(".loz").evaluateAll((all) => all.map((el) => (el as HTMLElement).style.transform).join()); // to the last decimal: one that is slowly tipping over isn't at rest
   let before = "";
   await expect(async () => {
     const now = await places();
     const same = now === before && !now.includes(", -"); // none still above the screen
     before = now;
     expect(same).toBe(true);
-  }).toPass({ intervals: [400], timeout: 12_000 });
+  }).toPass({ intervals: [400], timeout: 20_000 });
+};
+
+/**
+ * Presses, drags and lets go, 8ms apart by the events' own clock, as a real mouse reports them.
+ * Without it a busy test machine stretches a flick into a slow pull, which rightly does nothing.
+ */
+const flick = async (page: Page, points: { x: number; y: number }[]) => {
+  const mouse = await page.context().newCDPSession(page);
+  const start = Date.now() / 1000;
+  const send = (type: "mousePressed" | "mouseMoved" | "mouseReleased", at: { x: number; y: number }, step: number) =>
+    mouse.send("Input.dispatchMouseEvent", { type, ...at, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1, timestamp: start + step * 0.008 });
+  await send("mousePressed", points[0]!, 0);
+  for (const [i, point] of points.slice(1).entries()) {
+    await send("mouseMoved", point, i + 1);
+    await page.waitForTimeout(8);
+  }
+  await send("mouseReleased", points.at(-1)!, points.length);
 };
 
 test("the big last line copies the email address, and nothing is a mail link", async ({ page, context }) => {
@@ -31,6 +50,67 @@ test("the big last line copies the email address, and nothing is a mail link", a
   await expect(foot(page).getByRole("status")).toHaveText("Email copied");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(site.email);
   await expect(foot(page).getByRole("status")).toContainText(`© ${new Date().getFullYear()} ${site.name}`, { timeout: 4000 });
+});
+
+test("a click or a tap on the big line copies the address and says so in the same big letters", async ({ page, context, isMobile }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await open(page);
+  await toFoot(page);
+  await settled(page);
+  const line = page.locator(".foot .big");
+  const press = async () => {
+    const { x, y } = await middle(line);
+    if (isMobile) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+  };
+  const left = (await line.boundingBox())!.x;
+  await press();
+  await expect(line).toHaveText("Email copied");
+  expect(Math.abs((await line.boundingBox())!.x - left)).toBeLessThan(12); // still on the margin, by its new first letter
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(site.email);
+  await expect(line).toHaveText(site.footerLine, { timeout: 4000 });
+  // A phone browser that refuses the modern way still copies.
+  await page.evaluate(async () => {
+    await navigator.clipboard.writeText("");
+    navigator.clipboard.writeText = () => Promise.reject(new Error("refused"));
+  });
+  await press();
+  await expect(line).toHaveText("Email copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(site.email);
+});
+
+test("the lozenges fall once, and then stay where they landed", async ({ page }) => {
+  await open(page);
+  await toFoot(page);
+  await settled(page);
+  const places = () => page.locator(".loz").evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map(({ x, y }) => ({ x, y: y + scrollY })));
+  const moved = async () => Math.max(...(await places()).map(({ x, y }, i) => Math.hypot(x - landed[i]!.x, y - landed[i]!.y)));
+  const landed = await places();
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(400);
+  await toFoot(page);
+  expect(await moved()).toBeLessThan(2);
+  await page.waitForTimeout(800);
+  expect(await moved()).toBeLessThan(2);
+  // A new width moves the letters: the lozenges are lying round them again at once, not falling.
+  const { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width: width - 40, height });
+  await expect.poll(moved).toBeGreaterThan(10);
+  for (const lozenge of await page.locator(".loz").all()) expect((await middle(lozenge)).y).toBeGreaterThan(height * 0.3);
+});
+
+test("one lozenge is the F of the tab icon, in black dots on red", async ({ page, request }) => {
+  await open(page);
+  const dots = (svg: string) => [...svg.matchAll(/cx="(\d+)" cy="(\d+)" r="([\d.]+)"/g)].map(([, ...dot]) => dot.join(" ")).sort();
+  const icon = await (await request.get((await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute("href"))!)).text();
+  const lozenge = page.locator(".loz.dotted");
+  expect(dots(await lozenge.innerHTML())).toEqual(dots(icon));
+  expect(dots(icon)).toHaveLength(34);
+  for (const theme of ["dark", "light"]) {
+    await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
+    await expect(lozenge.locator("circle").first()).toHaveCSS("fill", "rgb(0, 0, 0)");
+    expect(await lozenge.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(await page.locator(".loz.red", { hasText: "Work" }).evaluate((el) => getComputedStyle(el).backgroundColor));
+  }
 });
 
 test("the lozenges fall into view, on or beside the letters, and stay on the screen", async ({ page }) => {
@@ -97,25 +177,27 @@ for (const [name, sideways, up, moves] of [["soft", 0, 30, 8], ["hard and at an 
     await arrow.evaluate((el) => (el.style.zIndex = "9"));
     const way = x > page.viewportSize()!.width / 2 ? -1 : 1;
     await page.mouse.move(x, y);
-    await page.mouse.down();
-    for (let i = 1; i <= moves; i++) {
-      await page.mouse.move(x + way * sideways * i, y - up * i);
-      await page.waitForTimeout(8);
-    }
-    await page.mouse.up();
+    await flick(page, Array.from({ length: moves + 1 }, (_, i) => ({ x: x + way * sideways * i, y: y - up * i })));
     await expect.poll(() => page.evaluate(() => scrollY), { timeout: 5000 }).toBe(0);
     await page.waitForTimeout(500);
     expect(await page.evaluate(() => scrollY)).toBe(0); // and it stays there
   });
 }
 
-test("one press on the arrow is enough, but moving it gently leaves the page alone", async ({ page }) => {
+test("clicking the arrow or moving it gently leaves the page alone, and the keyboard needs one press", async ({ page }) => {
   await open(page);
   await toFoot(page);
   await settled(page);
   const arrow = page.getByRole("button", { name: "Back to the top" });
   await arrow.evaluate((el) => (el.style.zIndex = "9"));
   const from = await page.evaluate(() => scrollY);
+  const at = await middle(arrow);
+  await page.mouse.click(at.x, at.y);
+  await settled(page);
+  const again = await middle(arrow);
+  await page.mouse.dblclick(again.x, again.y, { delay: 20 });
+  await settled(page);
+  expect(await page.evaluate(() => scrollY)).toBe(from);
   const { x, y } = await middle(arrow);
   await page.mouse.move(x, y);
   await page.mouse.down();
@@ -162,6 +244,7 @@ for (const width of [320, 390, 1000, 1440]) {
       return {
         apart: baseline(".foot .big") - baseline(".say"),
         below: document.documentElement.scrollHeight - (foot!.bottom + scrollY),
+        lift: document.documentElement.scrollHeight - (baseline(".foot .big") + scrollY),
         clear: words(".say").left - words(".foot .big").right,
         sideways: document.documentElement.scrollWidth - innerWidth,
         inside: innerWidth - small!.right,
@@ -169,6 +252,7 @@ for (const width of [320, 390, 1000, 1440]) {
     });
     expect(Math.abs(found.apart)).toBeLessThanOrEqual(1);
     expect(found.below).toBeLessThanOrEqual(26); // nothing under it but the page margin
+    if (width <= 600) expect(Math.abs(found.lift - 116)).toBeLessThanOrEqual(2); // 48px clear of the 68px that Chrome's toolbar covers on an iPhone (Fred, 27 Dec)
     expect(found.clear).toBeGreaterThanOrEqual(8);
     expect(found.inside).toBeGreaterThanOrEqual(12);
     expect(found.sideways).toBeLessThanOrEqual(0);

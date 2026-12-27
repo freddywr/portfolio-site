@@ -1,13 +1,15 @@
-import { site } from "@/content/site";
 import { Controls } from "./Controls";
+import { Name } from "./Name";
+import { TopBar } from "./TopBar";
 
 export function Header() {
   return (
-    <header className="head">
-      <a className="name" href="#top" data-ink>
-        {site.name} <span className="role">{site.role}</span>
-      </a>
-      <Controls />
-    </header>
+    <>
+      <TopBar />
+      <header className="head">
+        <Name />
+        <Controls />
+      </header>
+    </>
   );
 }

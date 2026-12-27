@@ -25,6 +25,31 @@ test("a shared link has a title, words and a picture, and the tab has an icon", 
   for (const address of [picture.pathname + picture.search, ...icons]) expect((await request.get(address)).status(), address).toBe(200);
 });
 
+test("a shared link also has the F building itself from falling dots, for Apple Messages (Fred, 27 Dec)", async ({ page, request }) => {
+  await page.goto("/");
+  const tag = (name: string) => page.locator(`meta[property="${name}"]`);
+  await expect(tag("og:video")).toHaveCount(1);
+  const clip = new URL((await tag("og:video").getAttribute("content"))!);
+  expect(clip.origin).toBe(site.url);
+  await expect(tag("og:video:type")).toHaveAttribute("content", "video/mp4");
+  const answer = await request.get(clip.pathname + clip.search);
+  expect(answer.status()).toBe(200);
+  expect(answer.headers()["content-type"]).toBe("video/mp4");
+  // It fills the same space as the picture, and plays in the browser.
+  const shape = await page.evaluate(async (src) => {
+    const video = Object.assign(document.createElement("video"), { src, muted: true });
+    await video.play();
+    return [video.videoWidth, video.videoHeight];
+  }, clip.pathname + clip.search);
+  expect(shape).toEqual([1200, 630]);
+  for (const [i, side] of ["width", "height"].entries()) {
+    await expect(tag(`og:video:${side}`)).toHaveAttribute("content", String(shape[i]));
+    await expect(tag(`og:image:${side}`)).toHaveAttribute("content", String(shape[i]));
+  }
+  // The visitor never downloads it: it is only for the preview.
+  await expect(page.locator('video source[src*="/share/"], video[src*="/share/"]')).toHaveCount(0);
+});
+
 test("links to the old site's pages still arrive somewhere", async ({ request }) => {
   for (const [page, to] of [["hmg", "/#work"], ["vote.wales", "/#work"], ["photography", "/"]]) {
     const response = await request.get(`/${page}`, { maxRedirects: 0 });

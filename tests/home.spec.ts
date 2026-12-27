@@ -114,6 +114,43 @@ test("a phone that refuses to start films by itself starts them at the first tou
   await expect(film).toHaveJSProperty("paused", false);
 });
 
+test("a phone that refuses to start films by itself plays every film after one swipe", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "swiping is for phones");
+  // The strictest a phone can be: only a film that was asked to play during a touch may play from then on.
+  // WebKit's code reads like that for Low Power Mode. Not seen on a real iPhone.
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    const allowed = new WeakSet<HTMLMediaElement>();
+    let touching = false;
+    for (const type of ["touchend", "click"]) {
+      addEventListener(type, () => {
+        touching = true;
+        setTimeout(() => (touching = false));
+      }, { capture: true });
+    }
+    HTMLMediaElement.prototype.play = function () {
+      if (touching) allowed.add(this);
+      if (allowed.has(this)) return play.call(this);
+      this.pause();
+      return Promise.reject(new DOMException("", "NotAllowedError"));
+    };
+  });
+  await open(page);
+  const films = page.locator(".film");
+  await expect(films.locator("video.playing")).toHaveCount(0);
+  const client = await page.context().newCDPSession(page);
+  const touch = (type: string, y?: number) => client.send("Input.dispatchTouchEvent", { type, touchPoints: y === undefined ? [] : [{ x: 200, y }] } as never);
+  await touch("touchStart", 600);
+  for (const y of [560, 500, 420]) await touch("touchMove", y);
+  await touch("touchEnd");
+  // The second film arrives by the swipe, and the third by itself.
+  for (const next of [1, 2]) {
+    await expect(films.nth(next)).toHaveClass(/on/, { timeout: 12000 });
+    await expect(films.nth(next).locator("video")).toHaveClass(/playing/);
+    await expect(films.nth(next).locator("video")).toHaveJSProperty("paused", false);
+  }
+});
+
 test("browsers may keep the films, so a second visit doesn't download them again", async ({ page, request }) => {
   await open(page);
   const files = await page.evaluate(() => [...document.querySelectorAll("video source")].map((s) => s.getAttribute("src") ?? s.getAttribute("data-src") ?? ""));
@@ -156,7 +193,7 @@ test("the light/dark choice is remembered", async ({ page }) => {
 
 test("the menu opens, holds the page still, and Escape hands focus back", async ({ page, isMobile }) => {
   await open(page);
-  const film = isMobile ? 0 : 1; // on a computer the menu icon only takes over from the words once the page has moved
+  const film = isMobile ? 0 : 1; // on a computer the menu button only takes over from the words once the page has moved
   if (film) await page.keyboard.press("ArrowDown");
   await restsOn(page, film);
   const button = page.getByRole("button", { name: "Menu", exact: true });
@@ -178,18 +215,19 @@ test("the menu opens, holds the page still, and Escape hands focus back", async 
   await expect(page.getByRole("contentinfo").getByRole("button", { name: site.footerLine })).toBeInViewport();
 });
 
-test("the four words fold into the menu icon when the page moves, and come back at the top", async ({ page, isMobile }) => {
+test('the four words close up into the letters of "Menu" when the page moves, and come back at the top', async ({ page, isMobile }) => {
   await open(page);
   const words = page.locator(".links");
-  const icon = page.locator(".menu-btn");
+  const button = page.locator(".menu-btn");
+  await expect(button).toHaveText("Menu");
   if (isMobile) {
     await expect(words).toBeHidden();
-    await expect(icon).toHaveCSS("opacity", "1");
+    await expect(button).toHaveCSS("opacity", "1");
     return;
   }
   const folded = async (yes: boolean) => {
     await expect(words.locator("a").first()).toHaveCSS("opacity", yes ? "0" : "1");
-    await expect(icon).toHaveCSS("opacity", yes ? "1" : "0");
+    await expect(button).toHaveCSS("opacity", yes ? "1" : "0");
     // Only the one on show can be reached by keyboard.
     expect(await page.evaluate(() => [".links", ".menu-btn"].map((s) => document.querySelector<HTMLElement>(s)!.inert))).toEqual([yes, !yes]);
   };
@@ -197,18 +235,166 @@ test("the four words fold into the menu icon when the page moves, and come back 
   await folded(false);
   await page.keyboard.press("ArrowDown");
   await folded(true);
-  // Each word has shrunk onto the icon's place.
-  const places = await page.evaluate(() => {
-    const at = (el: Element) => el.getBoundingClientRect();
-    const icon = at(document.querySelector(".lines")!);
-    return [...document.querySelectorAll(".head-link")].map((word) => ({ x: at(word).left + at(word).width / 2 - icon.left - icon.width / 2, y: at(word).top + at(word).height / 2 - icon.top - icon.height / 2 }));
+  // Each word has closed up into the place of its own letter.
+  await page.waitForTimeout(300);
+  const off = await page.evaluate(() => {
+    const letters = [...document.querySelectorAll(".letters i")].map((el) => el.getBoundingClientRect());
+    return [...document.querySelectorAll(".head-link")].map((el, i) => {
+      const [word, letter] = [el.getBoundingClientRect(), letters[i]!];
+      return Math.max(Math.abs(word.left - letter.left), Math.abs(word.right - letter.right), Math.abs(word.top - letter.top));
+    });
   });
-  for (const { x, y } of places) {
-    expect(Math.abs(x)).toBeLessThanOrEqual(1);
-    expect(Math.abs(y)).toBeLessThanOrEqual(14);
-  }
+  expect(off).toHaveLength(4);
+  expect(Math.max(...off)).toBeLessThanOrEqual(1);
   await page.keyboard.press("ArrowUp");
   await folded(false);
+});
+
+test('on phones "Creative Producer" closes up into the end of the name when the page moves, and comes back at the top', async ({ page, isMobile }) => {
+  await open(page);
+  const link = page.getByRole("link", { name: `${site.name} ${site.role}` }); // screen readers always get both
+  const role = link.locator(".role > span");
+  await expect(role).toHaveText(site.role.split(" "));
+  const folded = async (yes: boolean) => {
+    for (const word of await role.all()) await expect(word).toHaveCSS("opacity", yes ? "0" : "1");
+    await expect(link.locator(".who")).toHaveCSS("opacity", "1");
+  };
+  await folded(false);
+  await page.keyboard.press("ArrowDown");
+  await restsOn(page, 1);
+  await folded(isMobile);
+  if (!isMobile) return; // there is room for it on a computer
+  // Each word has closed up into the place of its own letter, the C and the K.
+  await page.waitForTimeout(300);
+  const off = await page.evaluate(() => {
+    const name = document.querySelector(".name .who")!.firstChild as Text;
+    const words = [...document.querySelectorAll(".name .role > span")];
+    return words.map((el, i) => {
+      const range = document.createRange();
+      range.setStart(name, name.length - words.length + i);
+      range.setEnd(name, name.length - words.length + i + 1);
+      const [word, letter] = [el.getBoundingClientRect(), range.getBoundingClientRect()];
+      return Math.max(Math.abs(word.left - letter.left), Math.abs(word.right - letter.right));
+    });
+  });
+  expect(off).toHaveLength(2);
+  expect(Math.max(...off)).toBeLessThanOrEqual(1);
+  // The space it leaves belongs to the film again: only the name itself goes to the top.
+  const box = (await role.first().evaluate((el) => ({ x: (el as HTMLElement).offsetLeft + 20, y: el.getBoundingClientRect().top + 10 })))!;
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)!.closest(".head") === null, box)).toBe(true);
+  await page.keyboard.press("ArrowUp");
+  await folded(false);
+});
+
+test("the light/dark button sits in the middle of the letters, wherever a browser puts them in their line", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await page.addStyleTag({ content: "main, footer, .top-bar, .grain { visibility: hidden !important }" });
+  /** The middle of what is really drawn, from the picture. */
+  const middles = async () => {
+    const picture = (await page.screenshot({ clip: { x: 0, y: 0, width: page.viewportSize()!.width, height: 80 } })).toString("base64");
+    return page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const scale = image.width / innerWidth;
+      const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
+      const pen = canvas.getContext("2d")!;
+      pen.drawImage(image, 0, 0);
+      const shown = [".who", ".theme-disc", ".links", ".letters"].map((s) => document.querySelector(s)!).filter((el) => el.getClientRects().length && !el.closest("[inert]"));
+      return shown.map((el) => {
+        const { left, width } = el.getBoundingClientRect();
+        const { data: dots } = pen.getImageData(Math.floor(left * scale), 0, Math.ceil(width * scale), canvas.height);
+        const lit = [...Array(canvas.height).keys()].filter((y) => dots.subarray(y * Math.ceil(width * scale) * 4, (y + 1) * Math.ceil(width * scale) * 4).some((v, i) => i % 4 === 1 && v > 127));
+        return (lit[0]! + lit.at(-1)! + 1) / 2 / scale;
+      });
+    }, picture);
+  };
+  const [name, button, menuWords] = await middles();
+  expect(Math.abs(button! - name!)).toBeLessThanOrEqual(0.75);
+  expect(Math.abs(menuWords! - name!)).toBeLessThanOrEqual(0.75);
+  // iPhones set this font lower in its line than Chrome on Linux does. Here it goes lower too, and the button has to go with it.
+  await page.evaluate(async () => {
+    const family = getComputedStyle(document.querySelector(".name")!).fontFamily.split(",")[0]!.replaceAll('"', "");
+    const face = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).find((rule): rule is CSSFontFaceRule => rule instanceof CSSFontFaceRule && rule.style.getPropertyValue("font-family").replaceAll('"', "") === family && rule.cssText.includes("url("))!;
+    const file = new URL(face.cssText.match(/url\("?([^")]+)/)![1]!, face.parentStyleSheet!.href!).href;
+    document.fonts.add(await new FontFace("lower", `url("${file}")`, { ascentOverride: "110%", descentOverride: "10%", lineGapOverride: "0%" }).load());
+    document.head.append(Object.assign(document.createElement("style"), { textContent: ".head * { font-family: lower !important }" }));
+  });
+  const [lowName, lowButton] = await middles();
+  expect(lowName! - name!).toBeGreaterThan(1.5);
+  expect(Math.abs(lowButton! - lowName!)).toBeLessThanOrEqual(0.75);
+});
+
+for (const theme of ["dark", "light"] as const) {
+  test(`the bar behind the header is see-through over the films, then solid in the page's own colour and grain, ${theme}`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+    await open(page);
+    const bar = page.locator(".top-bar");
+    for (const film of [0, 1, 2]) {
+      if (film) await page.keyboard.press("ArrowDown");
+      await restsOn(page, film);
+      await expect(bar).toHaveCSS("opacity", "0");
+    }
+    // As the last film starts to leave (on a computer the rest of its picture scrolls through first), the bar turns solid, well before the title gets there.
+    await page.evaluate(() => scrollTo(0, scrollY + [...document.querySelectorAll<HTMLElement>(".film-rest")].at(-1)!.offsetHeight + 60));
+    await expect(bar).toHaveAttribute("data-solid");
+    await expect(bar).toHaveCSS("opacity", "1");
+    const found = await page.evaluate(() => {
+      const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      const grains = [...document.querySelectorAll(".grain")].map((grain) => ({
+        from: `${grain.getBoundingClientRect().left} ${grain.getBoundingClientRect().top}`,
+        look: `${getComputedStyle(grain).opacity} ${getComputedStyle(grain).mixBlendMode}`,
+        frames: [...grain.children].map((frame) => (frame as HTMLElement).style.backgroundImage),
+        clock: grain.getAnimations({ subtree: true }).map((move) => Math.round(Number(move.startTime))),
+      }));
+      return {
+        titleBelow: box(".film.last .titles").top - box(".top-bar").bottom,
+        header: box(".head").bottom - box(".top-bar").bottom,
+        colours: [".top-bar", "html"].map((s) => getComputedStyle(document.querySelector(s)!).backgroundColor),
+        grains,
+      };
+    });
+    expect(found.titleBelow).toBeGreaterThan(100);
+    expect(Math.abs(found.header)).toBeLessThanOrEqual(1);
+    expect(found.colours[0]).toBe(found.colours[1]);
+    // The same pictures, from the same corner, in step: otherwise the bar's edge would show.
+    expect(found.grains).toHaveLength(2);
+    expect(found.grains[0]!.frames.every((frame) => frame.startsWith("url("))).toBe(true);
+    expect(found.grains[1]).toEqual(found.grains[0]);
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await expect(bar).toHaveCSS("opacity", "1");
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect(bar).toHaveCSS("opacity", "0");
+  });
+}
+
+test("the shading keeps the words readable and leaves the rest of the film bright", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  // The hardest picture there is: a white one. What is left of it is what the shading lets through.
+  await page.addStyleTag({ content: ".film img { visibility: hidden } .film .frame { background: #fff } .head, .titles, .director, .hud, .grain { visibility: hidden }" });
+  const picture = (await page.screenshot()).toString("base64");
+  const left = await page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = Object.assign(document.createElement("canvas"), { width: innerWidth, height: innerHeight });
+    const pen = canvas.getContext("2d")!;
+    pen.drawImage(image, 0, 0, innerWidth, innerHeight);
+    const at = (x: number, y: number) => pen.getImageData(Math.round(x), Math.round(y), 1, 1).data[0]! / 255;
+    const middle = (s: string) => {
+      const letters = document.createRange();
+      letters.selectNodeContents(document.querySelector(s)!);
+      const { left, top, width, height } = letters.getBoundingClientRect();
+      return at(left + width / 2, top + height / 2);
+    };
+    return { film: at(innerWidth * 0.45, innerHeight * 0.4), name: middle(".name"), client: middle(".film.on .client"), director: middle(".film.on .director") };
+  }, picture);
+  expect(left.film).toBeGreaterThan(0.9);
+  expect(left.name).toBeLessThan(0.38);
+  expect(left.client).toBeLessThan(0.65);
+  expect(left.director).toBeLessThan(0.45);
 });
 
 test("the header goes to Contact", async ({ page, isMobile }) => {
