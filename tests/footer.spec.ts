@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { site } from "../content/site";
-import { open } from "./helpers";
+import { lateReports, open } from "./helpers";
 
 const foot = (page: Page) => page.getByRole("contentinfo");
 const toFoot = (page: Page) => page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
@@ -45,6 +45,15 @@ test("the lozenges fall into view, on or beside the letters, and stay on the scr
     expect(y).toBeGreaterThan(height * 0.3);
     expect(y).toBeLessThan(height);
   }
+});
+
+test("the lozenges still fall on a computer too busy to keep up with the scroll", async ({ page }) => {
+  await lateReports(page);
+  await open(page);
+  await toFoot(page);
+  await settled(page);
+  const { height } = page.viewportSize()!;
+  for (const lozenge of await page.locator(".loz").all()) expect((await middle(lozenge)).y).toBeGreaterThan(height * 0.3);
 });
 
 test("one click plays with a lozenge, two open it, and the keyboard needs one press", async ({ page }) => {
@@ -127,9 +136,13 @@ for (const width of [320, 390, 1000, 1440]) {
       const [small, foot] = [".say", ".foot"].map((s) => document.querySelector(s)!.getBoundingClientRect());
       /** The words themselves, not the box they sit in. */
       const words = (selector: string) => {
-        const range = document.createRange();
-        range.selectNodeContents(document.querySelector(selector)!);
-        const lines = [...range.getClientRects()].filter(({ width }) => width > 1);
+        const texts = document.createTreeWalker(document.querySelector(selector)!, NodeFilter.SHOW_TEXT);
+        const lines: DOMRect[] = [];
+        while (texts.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(texts.currentNode);
+          lines.push(...[...range.getClientRects()].filter(({ width }) => width > 1));
+        }
         return { left: Math.min(...lines.map(({ left }) => left)), right: Math.max(...lines.map(({ right }) => right)) };
       };
       /** The line the last letter stands on. */

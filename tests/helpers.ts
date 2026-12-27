@@ -31,3 +31,17 @@ export const ink = (page: Page, selector: string) =>
     const base = range.getBoundingClientRect().top + scrollY + letter.fontBoundingBoxAscent;
     return { base, top: base - letter.actualBoundingBoxAscent };
   });
+
+/** A busy computer hands over two reports at once: "not on screen" from a moment ago, then "on screen". Only the last one counts. */
+export const lateReports = (page: Page) =>
+  page.addInitScript(() => {
+    const Plain = window.IntersectionObserver;
+    window.IntersectionObserver = class extends Plain {
+      constructor(tell: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+        super((entries, me) => {
+          const old = entries.map(({ target }) => ({ target, isIntersecting: false, intersectionRatio: 0 }) as unknown as IntersectionObserverEntry);
+          tell([...old, ...entries], me);
+        }, options);
+      }
+    };
+  });

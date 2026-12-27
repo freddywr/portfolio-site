@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { brands, site } from "../content/site";
-import { ink, jumpTo } from "./helpers";
+import { ink, jumpTo, lateReports } from "./helpers";
 
 for (const theme of ["dark", "light"] as const) {
   for (const width of [320, 390, 1000, 1440]) {
@@ -45,7 +45,7 @@ test("the lamps are drawn, sit on whole pixels and reach both edges of the scree
   expect(found).toMatchObject({ map: true, mark: true });
 });
 
-test("the clock shows the time in London and ticks, but not on phones", async ({ page, isMobile }) => {
+test("the clock shows the UK time and ticks, but not on phones", async ({ page, isMobile }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
@@ -60,6 +60,41 @@ test("the clock shows the time in London and ticks, but not on phones", async ({
   const now = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit" }).format(new Date());
   await expect(clock).toHaveAttribute("aria-label", new RegExp(`, ${now}:\\d\\d$`));
   expect(errors).toEqual([]);
+});
+
+for (const width of [320, 390, 1000, 1440, 2560]) {
+  test(`the red dot touches the bright UK, where Cardiff is, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await jumpTo(page, ".here", 200);
+    await expect(page.locator(".here")).toHaveAttribute("data-lit");
+    await expect(page.locator(".cap").first()).toHaveText("Cardiff, UK");
+    const found = await page.locator(".here").evaluate((strip) => {
+      const map = strip.querySelector<HTMLCanvasElement>(".map")!;
+      const [at, pin] = [map, strip.querySelector(".ping")!].map((el) => el.getBoundingClientRect());
+      const [x, y] = [pin!.left + pin!.width / 2 - at!.left, pin!.top + pin!.height / 2 - at!.top];
+      const sharp = map.width / at!.width;
+      // The lamp under the dot and the ones around it: the dot covers its own, which can be a grey one on the coast.
+      const apart = parseFloat(getComputedStyle(strip.querySelector(".ping")!).getPropertyValue("--lamp")) * sharp;
+      const around = Math.round(apart * 1.5);
+      const lamp = map.getContext("2d")!.getImageData(Math.round(x * sharp) - around, Math.round(y * sharp) - around, around * 2, around * 2).data;
+      const degrees = (innerWidth <= 600 ? 150 : 224) / at!.width;
+      return { bright: Math.max(...lamp.filter((_, i) => i % 4 === 3)), east: (x - at!.width / 2) * degrees + 8, lamp: 4 * degrees };
+    });
+    expect(found.bright).toBeGreaterThan(200);
+    expect(Math.abs(found.east - -3.18)).toBeLessThanOrEqual(found.lamp); // degrees east: within a lamp of Cardiff
+  });
+}
+
+test("the strip draws and the clock ticks on a computer too busy to keep up with the scroll", async ({ page, isMobile }) => {
+  await lateReports(page);
+  await page.goto("/");
+  await jumpTo(page, ".here", 200);
+  await expect(page.locator(".here")).toHaveAttribute("data-lit");
+  if (isMobile) return; // phones have no clock
+  const face = () => page.locator(".here .clock").evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  const before = await face();
+  await expect.poll(async () => (await face()) === before, { timeout: 3000 }).toBe(false);
 });
 
 test("every brand logo loads, and is read out once", async ({ page }) => {
