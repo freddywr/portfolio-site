@@ -13,6 +13,18 @@ test("search engines may list the site, under its own address", async ({ page, r
   expect(await (await request.get("/sitemap.xml")).text()).toContain(`<loc>${site.url}</loc>`);
 });
 
+test("every page and film carries the safety headers, and films are still kept for a year (Fred, 28 Dec)", async ({ page, request }) => {
+  await page.goto("/");
+  const film = await page.locator('video source[src*="/films/"][src*="v="], video[src*="/films/"][src*="v="]').first().getAttribute("src");
+  for (const address of ["/", "/no-such-page", film!]) {
+    const headers = (await request.get(address)).headers();
+    expect(headers["x-content-type-options"], address).toBe("nosniff");
+    expect(headers["referrer-policy"], address).toBe("strict-origin-when-cross-origin");
+    expect(headers["content-security-policy"], address).toBe("frame-ancestors 'self'");
+    if (address === film) expect(headers["cache-control"]).toBe("public, max-age=31536000, immutable");
+  }
+});
+
 test("a shared link has a title, words and a picture, and the tab has an icon", async ({ page, request }) => {
   await page.goto("/");
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", site.title);
