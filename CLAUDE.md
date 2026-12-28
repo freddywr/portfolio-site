@@ -13,6 +13,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Don't claim a capability or fact that hasn't been verified. Mark unconfirmed things UNCONFIRMED.
 - Read `docs/LESSONS.md` and `docs/DONT-PROPOSE.md` at the start of every session.
 - Only one Claude session works in this repo at a time.
+- Spare copy (Fred, 28 Dec): `.github/workflows/spare-copy.yml` copies `main` and tags to a private project on Fred's GitLab (`freddyraistrick`) each time `main` changes. The token lives only in the GitHub secret `GITLAB_TOKEN`, never in a file or in chat. It only adds: if GitLab refuses a copy, find out why, never force it. What's still to do is in `docs/NEXT.md`.
 
 ## Keeping Fred's work safe (Fred, 28 Dec)
 These apply whenever we build or change anything of Fred's.
