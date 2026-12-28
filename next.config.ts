@@ -25,6 +25,14 @@ const oldFilmPages = [
   "harringtons",
 ];
 
+// Sent with every page and file. In order: browsers trust the file type we state, other sites only learn our
+// address and not the exact page, and nobody else can show this site inside a frame on theirs.
+const safetyHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   env: { FILM_FINGERPRINTS: JSON.stringify(fingerprints) },
@@ -32,9 +40,10 @@ const nextConfig: NextConfig = {
     ...oldFilmPages.map((page) => ({ source: `/${page}`, destination: "/#work", permanent: true })),
     { source: "/photography", destination: "/", permanent: false }, // temporary: Playground may come back
   ],
-  // Without this, Vercel tells browsers to check back for every film on every visit.
-  // Safe for a year, because a replaced film gets a new address.
   headers: async () => [
+    { source: "/:path*", headers: safetyHeaders },
+    // Without this, Vercel tells browsers to check back for every film on every visit.
+    // Safe for a year, because a replaced film gets a new address.
     {
       source: "/:folder(films|work)/:file(.*\\.mp4)",
       has: [{ type: "query", key: "v" }],
