@@ -15,6 +15,16 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Only one Claude session works in this repo at a time.
 - Spare copy (Fred, 28 Dec): `.github/workflows/spare-copy.yml` copies `main` and tags to a private project on Fred's GitLab (`freddyraistrick`) each time `main` changes. The token lives only in the GitHub secret `GITLAB_TOKEN`, never in a file or in chat. It only adds: if GitLab refuses a copy, find out why, never force it. What's still to do is in `docs/NEXT.md`.
 
+## Freddy's rules
+
+1. Keep four things as plain text files beside the code: what it's for, the rules, what we decided and why, and what's next. Use files that already exist. Never put passwords, keys or private details in the project's files, code or saved history. Private details include home addresses, personal phone numbers, money, health, and client information that isn't already public. Contact details Freddy has chosen to show on the website are fine.
+2. Every GitHub project Freddy owns needs an automatic copy on his GitLab. Never do this with work or client projects.
+3. Don't delete Freddy's files for good. Check the folder first, then move them to a "delete me" folder for him to empty.
+4. Work on copies of footage, photos and other originals. Never touch backups.
+5. Only change what was asked for. If you leave something out or won't do something, say so in the chat. If Freddy asks you to undo your change, undo it.
+6. Use plain code and a database first. Only suggest AI where code can't do the job. Say why and roughly what it costs, use the cheapest model that passes a test, and save the answer so it isn't paid for twice.
+7. If a job needs to install or run something on Freddy's own computer, stop and remind him to set up a virtual machine first, then help him do it. If the cloud can do the job, use that. Reading or changing files in one folder he has opened doesn't count.
+
 ## Design rules (measured from the inspo sites, Dec 2026)
 - Corner radius: 0 everywhere. No pills, no rounded buttons, no cards. A few round things only. First, the light/dark button in the header: a ring with one half filled, which turns 180 degrees (Fred, 26 Dec; it replaced the pill switch). Second, the red dot on Cardiff in the dot strip. Third: the messages over Fred's headshot on About are liquid glass text bubbles, 18px corners (Fred, 22 Dec). Other exception: the About page copies the old site's About cards almost exactly (Fred, 21 Dec): same 3 columns, card order, sizes and contents, 1px borders, square corners. 2 columns at tablet, 1 on phones.
 - Background is black by default. The light/dark button sits left of the menu words or icon (Fred, 21 Dec): off-white #f2f1ee page, near-black text, red #B8323A; films and work tiles stay dark. The choice is remembered per device.
