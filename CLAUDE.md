@@ -14,6 +14,14 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Read `docs/LESSONS.md` and `docs/DONT-PROPOSE.md` at the start of every session.
 - Only one Claude session works in this repo at a time.
 
+## Keeping Fred's work safe (Fred, 28 Dec)
+These apply whenever we build or change anything of Fred's.
+- Keep four things up to date as plain text files beside the code: what it's for (`README.md`), the rules (this file), what we decided and why (this file, dated, and `docs/DONT-PROPOSE.md`), and what's next (`docs/NEXT.md`). Use these files, don't start new ones.
+- Every GitHub project Fred owns needs an automatic copy on Fred's GitLab. Never do this with work or client projects.
+- Don't delete Fred's files for good. Check the folder first, then move them to a "delete me" folder for Fred to empty.
+- Work on copies of Fred's footage, photos and other originals. Never touch Fred's backups.
+- Only change what Fred asked for. If you leave something out or won't do something, say so in the chat. If Fred asks you to undo your change, undo it.
+
 ## Design rules (measured from the inspo sites, Dec 2026)
 - Corner radius: 0 everywhere. No pills, no rounded buttons, no cards. A few round things only. First, the light/dark button in the header: a ring with one half filled, which turns 180 degrees (Fred, 26 Dec; it replaced the pill switch). Second, the red dot on Cardiff in the dot strip. Third: the messages over Fred's headshot on About are liquid glass text bubbles, 18px corners (Fred, 22 Dec). Other exception: the About page copies the old site's About cards almost exactly (Fred, 21 Dec): same 3 columns, card order, sizes and contents, 1px borders, square corners. 2 columns at tablet, 1 on phones.
 - Background is black by default. The light/dark button sits left of the menu words or icon (Fred, 21 Dec): off-white #f2f1ee page, near-black text, red #B8323A; films and work tiles stay dark. The choice is remembered per device.
@@ -46,7 +54,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - No gradients, except black-to-transparent readability scrims behind titles on video and thumbnails (Fred, 21 Dec).
 - No new npm packages without Fred's OK. Added so far: `matter-js` for the footer (Fred, 26 Dec); it only downloads near the end of the page. List the package and its reason in the PR.
 - No GIFs. Hover clips are MP4 (720p, about 2.5 Mbps, under 2 MB). Shorten one if loading needs it, but always end it before the cut to another scene (Fred, 26 Dec). Every clip also gets a smaller HEVC copy beside it, `name.hevc.mp4`, at the same quality (compare SSIM); browsers that can't play it take the plain one. A home film's Work tile plays its home loop, not a clip of its own, so it only downloads once (Fred, 26 Dec). Stills are under 300 KB.
-- No secrets in code or chat. `.env*` files are never committed or read.
+- No secrets in code or chat. `.env*` files are never committed or read. The same goes for passwords, keys and private details, in any file or chat.
 - No project detail pages. Clicking a work tile opens the Vimeo player in an overlay.
 - No uniform "card grid with icon + heading + blurb" sections. No centring everything.
 
