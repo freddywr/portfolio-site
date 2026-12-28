@@ -1,0 +1,371 @@
+diff --git a/components/pit.ts b/components/pit.ts
+index 992c25c..fc29508 100644
+--- a/components/pit.ts
++++ b/components/pit.ts
+@@ -4,6 +4,7 @@
+  * - They fall in the first time the footer comes into view, and then stay where they are (Fred, 27 Dec).
+  * - They land on the letters of the title, whose baseline is the floor.
+  * - Each can be held, pulled and thrown. A double click opens it.
++ * - On a phone they tumble when it is tilted or shaken, also after they have landed (Fred, 27 Dec; tilt.ts). Held still, they lie still.
+  * - Throw the arrow up, however hard, and it leaves through the top and takes the page with it. Clicking it does nothing (Fred, 27 Dec).
+  *
+  * They are real links and buttons, so the keyboard works as usual. Only loaded when the footer is near, and never with reduced motion.
+@@ -11,12 +12,14 @@
+ 
+ import Matter, { type Body as MatterBody, type Constraint as Grip, type Engine as MatterEngine } from "matter-js";
+ import { toTop } from "./pageTop";
++import { feelTilt, type Pull } from "./tilt";
+ 
+ const { Engine, Bodies, Body, Composite, Constraint, Sleeping } = Matter;
+ 
+ /** Fixed steps, so everything falls at the same speed on 60Hz and 120Hz screens. */
+ const STEP = 1000 / 120;
+ const FASTEST = 38;
++const GRAVITY = 0.0016;
+ 
+ /** How one lozenge behaves. In the same order as the elements in the pit. */
+ export type Lozenge = {
+@@ -38,17 +41,20 @@ export function startPit({ box, title, small, lozenges, say }: Pit) {
+   let items: Loose[] = [];
+   let width = 0;
+   let floor = 0;
++  let edge = 0; // the top of the screen when the page is at its end
+   let frame = 0;
+   let last = 0;
+   let onScreen = false;
+   let fallen = false;
++  let roofed = false;
+ 
+   function build() {
+     width = box.clientWidth;
+     const at = box.getBoundingClientRect();
+     const letters = lettersOf(title);
+     floor = (letters[0]?.base ?? at.bottom) - at.top;
+-    engine = Engine.create({ gravity: { x: 0, y: 1, scale: 0.0016 }, enableSleeping: true });
++    edge = Math.max(0, document.documentElement.scrollHeight - innerHeight - scrollY - at.top);
++    engine = Engine.create({ gravity: { x: 0, y: 1, scale: GRAVITY }, enableSleeping: true });
+ 
+     const thick = 400;
+     const roof = -floor - 600; // they fall in from above; once in, `keepIn` stops them leaving
+@@ -80,9 +86,21 @@ export function startPit({ box, title, small, lozenges, say }: Pit) {
+     });
+     Composite.add(engine.world, [...solids, ...items.map(({ body }) => body)]);
+     // A new width moves the letters. They have fallen once already, so all of it happens unseen.
++    roofed = false;
+     if (fallen) for (let i = 0; i < 900; i++) move();
+     draw();
+   }
++  /** The phone moved: things fall the way it is held now. They have to be in first, or they would never arrive. */
++  function lean({ x, y }: Pull) {
++    if (!items.every(({ inside }) => inside)) return;
++    if (!roofed) {
++      roofed = true;
++      // Just above the edge, so a thrown arrow gets to the edge first and still flies off.
++      Composite.add(engine.world, Bodies.rectangle(width / 2, edge - 206, width + 800, 400, { isStatic: true, friction: 0.6, restitution: 0.2 }));
++    }
++    Object.assign(engine.gravity, { x, y });
++    for (const { body } of items) Sleeping.set(body, false);
++  }
+   const move = () => {
+     Engine.update(engine, STEP);
+     items.forEach(keepIn);
+@@ -98,9 +116,10 @@ export function startPit({ box, title, small, lozenges, say }: Pit) {
+   function keepIn(item: Loose) {
+     const { body } = item;
+     const { x, y } = body.position;
+-    if (y > 40) item.inside = true;
+-    if (body.velocity.y > 3) item.thrown = false; // on its way down again
+-    if (item.inside && !item.held && body.bounds.min.y < 0 && body.velocity.y < 0) {
++    if (y > edge + 40) item.inside = true;
++    // On its way down again, or lying still. After that only a hand can send the arrow off, not the phone.
++    if (body.velocity.y > 3 || body.isSleeping) item.thrown = false;
++    if (item.inside && !item.held && body.bounds.min.y < edge && body.velocity.y < 0) {
+       if (item.thrown) return launch(item, -body.velocity.y / STEP);
+       Body.setVelocity(body, { x: body.velocity.x, y: -body.velocity.y * 0.4 });
+     }
+@@ -163,11 +182,12 @@ export function startPit({ box, title, small, lozenges, say }: Pit) {
+       drop();
+       const item = items[i]!;
+       const [a, z] = [path[0], path.at(-1)];
++      if (moved) tilt.ask();
+       if (!moved || !flies || !a || !z) return false;
+       const ms = Math.max(8, z.t - a.t);
+       const [vx, vy] = [(z.x - a.x) / ms, (z.y - a.y) / ms];
+       const flicked = now - z.t < 120 && vy < -0.35 && -vy > Math.abs(vx) * 0.6;
+-      if (flicked || Math.min(item.body.bounds.min.y, z.y) < 24) {
++      if (flicked || Math.min(item.body.bounds.min.y, z.y) < edge + 24) {
+         launch(item, Math.max(1, -vy));
+         return true;
+       }
+@@ -221,6 +241,8 @@ export function startPit({ box, title, small, lozenges, say }: Pit) {
+       if (hint) say(`${event.pointerType === "mouse" ? "Double click" : "Double tap"}: ${hint}`);
+     }, { signal });
+     for (const type of ["pointercancel", "lostpointercapture"] as const) el.addEventListener(type, ({ timeStamp }) => release(timeStamp), { signal });
++    // Every end of a touch, because an iPhone may not count the end of a throw as one: then the next tap asks.
++    for (const type of ["touchend", "click"] as const) el.addEventListener(type, () => tilt.retry(), { capture: true, signal }); // before the click is stopped below
+     el.addEventListener("dragstart", (event) => event.preventDefault(), { signal });
+     // detail 0 is the keyboard, which opens things with one press as usual.
+     el.addEventListener("click", (event) => {
+@@ -231,6 +253,7 @@ export function startPit({ box, title, small, lozenges, say }: Pit) {
+   });
+ 
+   build();
++  const tilt = feelTilt(lean, signal);
+   const watch = new IntersectionObserver(
+     (entries) => {
+       const entry = entries.at(-1); // a busy page gets several at once
+diff --git a/components/tilt.ts b/components/tilt.ts
+new file mode 100644
+index 0000000..47aa310
+--- /dev/null
++++ b/components/tilt.ts
+@@ -0,0 +1,94 @@
++/**
++ * Which way is down on the screen, however the phone is held, for the lozenges in the footer (pit.ts).
++ *
++ * - Computers never report anything, so nothing changes there.
++ * - An iPhone keeps this to itself until the visitor says yes. It only lets a page ask during a touch, with its own words:
++ *   “fredtheproducer.co.uk” Would Like to Access Motion and Orientation. Cancel / Allow. `ask` puts that question once.
++ *   If the phone didn't count that touch, `retry` puts it at the next one. Android doesn't ask.
++ * - A hand is never quite still, so small movements are ignored.
++ */
++
++/** Down, in screen directions: x to the right, y to the bottom. Length 1 is full gravity. */
++export type Pull = { x: number; y: number };
++type Asks = { requestPermission?: () => Promise<"granted" | "denied"> };
++
++const RAD = Math.PI / 180;
++/** How far down has to move before it counts: about 6 degrees. */
++const TURNED = 0.1;
++/** A shake, in m/s². Walking with a phone in the hand stays under it. */
++const SHAKEN = 8;
++
++/** Calls `moved` each time the phone has been tilted or shaken. `signal` stops it. */
++export function feelTilt(moved: (pull: Pull) => void, signal: AbortSignal): { ask: () => void; retry: () => void } {
++  let down: Pull = { x: 0, y: 1 };
++  let told: Pull | undefined;
++
++  const onTilt = ({ beta, gamma }: DeviceOrientationEvent) => {
++    if (beta === null || gamma === null) return; // no sensor
++    const next = pullOf(beta, gamma, screen.orientation?.angle ?? 0);
++    if (Math.hypot(next.x, next.y) < 0.2) return; // lying flat: nothing slides, so leave them be
++    down = next;
++    // The first reading only says how the phone is held.
++    if (told && Math.hypot(down.x - told.x, down.y - told.y) < TURNED) return;
++    const first = !told;
++    told = down;
++    if (!first) moved(down);
++  };
++  let calm = 0;
++  const onShake = ({ acceleration, timeStamp }: DeviceMotionEvent) => {
++    const { x, y } = acceleration ?? {};
++    if (x == null || y == null) return; // no sensor
++    const jolt = Math.hypot(x, y);
++    if (jolt > SHAKEN) {
++      // Things are flung the other way from the phone. Four times gravity is plenty.
++      const force = Math.min(4, jolt / 9.8) / jolt;
++      calm = timeStamp + 120;
++      moved({ x: down.x - x * force, y: down.y + y * force });
++    } else if (calm && timeStamp > calm) {
++      calm = 0;
++      moved(down);
++    }
++  };
++  const listen = () => {
++    addEventListener("deviceorientation", onTilt, { signal });
++    addEventListener("devicemotion", onShake, { signal });
++  };
++
++  listen();
++
++  // One answer covers both events. Computers have nothing to feel, so nobody is asked there.
++  const phone = matchMedia("(pointer: coarse)").matches;
++  let question: "not put" | "due" | "put" = "not put";
++  const put = () => {
++    const sensor = globalThis.DeviceOrientationEvent as Asks | undefined;
++    if (!phone || told || !sensor?.requestPermission) return;
++    question = "put";
++    sensor.requestPermission().then(
++      (answer) => {
++        if (answer !== "granted" || signal.aborted) return;
++        // Listeners from before the answer may never hear anything, so they go in again.
++        removeEventListener("deviceorientation", onTilt);
++        removeEventListener("devicemotion", onShake);
++        listen();
++      },
++      () => (question = "due"),
++    );
++  };
++  return {
++    ask: () => {
++      if (question === "not put") put();
++    },
++    retry: () => {
++      if (question === "due") put();
++    },
++  };
++}
++
++/** `beta` and `gamma` are how far the phone leans back and sideways, `angle` how far the screen has turned with it. All in degrees. */
++export function pullOf(beta: number, gamma: number, angle: number): Pull {
++  const [x, y] = [Math.cos(beta * RAD) * Math.sin(gamma * RAD), Math.sin(beta * RAD)];
++  if (angle === 90) return { x: y, y: -x };
++  if (angle === 180) return { x: -x, y: -y };
++  if (angle === 270) return { x: -y, y: x };
++  return { x, y };
++}
+diff --git a/tests/footer.spec.ts b/tests/footer.spec.ts
+index 25a8645..1d66a0a 100644
+--- a/tests/footer.spec.ts
++++ b/tests/footer.spec.ts
+@@ -14,7 +14,7 @@ const middle = (el: Locator) =>
+   });
+ /** Waits until the lozenges have fallen and come to rest: 3 to 7 seconds, and up to 14 on a machine four times slower. */
+ const settled = async (page: Page) => {
+-  const places = () => page.locator(".loz").evaluateAll((all) => all.map((el) => (el as HTMLElement).style.transform.replace(/\.\d+/g, "")).join());
++  const places = () => page.locator(".loz").evaluateAll((all) => all.map((el) => (el as HTMLElement).style.transform).join()); // to the last decimal: one that is slowly tipping over isn't at rest
+   let before = "";
+   await expect(async () => {
+     const now = await places();
+@@ -210,6 +210,113 @@ test("clicking the arrow or moving it gently leaves the page alone, and the keyb
+   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+ });
+ 
++/** What a phone reports when it is held like this: leaning back by `beta` degrees and sideways by `gamma`. */
++const hold = (page: Page, beta: number, gamma: number) => page.evaluate(([b, g]) => void dispatchEvent(new DeviceOrientationEvent("deviceorientation", { beta: b, gamma: g })), [beta, gamma] as const);
++const middles = async (page: Page) => Promise.all((await page.locator(".loz").all()).map(middle));
++const mean = (all: number[]) => all.reduce((sum, one) => sum + one, 0) / all.length;
++
++test("the lozenges tumble when the phone is tilted, also after they have landed, and lie still when it is held still", async ({ page }) => {
++  await open(page);
++  await toFoot(page);
++  await settled(page);
++  const from = await page.evaluate(() => scrollY);
++  const { width, height } = page.viewportSize()!;
++  await hold(page, 60, 0);
++  const landed = await middles(page);
++  // A hand is never quite still.
++  for (const gamma of [2, -2, 3, 0]) await hold(page, 60 + gamma, gamma);
++  await page.waitForTimeout(500);
++  for (const [i, { x, y }] of (await middles(page)).entries()) expect(Math.hypot(x - landed[i]!.x, y - landed[i]!.y)).toBeLessThan(2);
++  // On its right side, then its left, then upside down: they go where down is, and never off the screen.
++  const sides: number[] = [];
++  for (const gamma of [80, -80]) {
++    await hold(page, 10, gamma);
++    await page.waitForTimeout(1500);
++    sides.push(mean((await middles(page)).map(({ x }) => x)));
++  }
++  expect(sides[0]! - sides[1]!).toBeGreaterThan(width * 0.3);
++  await hold(page, -70, 0);
++  await expect.poll(async () => mean((await middles(page)).map(({ y }) => y)), { timeout: 6000 }).toBeLessThan(height * 0.4);
++  await page.waitForTimeout(1500);
++  for (const { x, y } of await middles(page)) {
++    expect(x).toBeGreaterThan(0);
++    expect(x).toBeLessThan(width);
++    expect(y).toBeGreaterThan(0);
++  }
++  // Only a hand throws the arrow off the page.
++  expect(await page.evaluate(() => scrollY)).toBe(from);
++  await hold(page, 60, 0);
++  await expect.poll(async () => Math.min(...(await middles(page)).map(({ y }) => y)), { timeout: 8000 }).toBeGreaterThan(height * 0.3);
++});
++
++test("a shake throws the lozenges about, and they settle again", async ({ page }) => {
++  await open(page);
++  await toFoot(page);
++  await settled(page);
++  await hold(page, 60, 0);
++  const landed = await middles(page);
++  const shake = (x: number, y: number) => page.evaluate(([ax, ay]) => void dispatchEvent(new DeviceMotionEvent("devicemotion", { acceleration: { x: ax, y: ay, z: 0 } })), [x, y] as const);
++  await shake(1.5, 2); // walking
++  await page.waitForTimeout(300);
++  for (const [i, { x, y }] of (await middles(page)).entries()) expect(Math.hypot(x - landed[i]!.x, y - landed[i]!.y)).toBeLessThan(2);
++  for (const way of [1, -1, 1, -1]) {
++    await shake(25 * way, -20);
++    await page.waitForTimeout(90);
++  }
++  await page.waitForTimeout(150);
++  await shake(0.1, 0.1);
++  expect(Math.max(...(await middles(page)).map(({ x, y }, i) => Math.hypot(x - landed[i]!.x, y - landed[i]!.y)))).toBeGreaterThan(40);
++  await settled(page);
++});
++
++for (const answer of ["granted", "denied"] as const) {
++  test(`an iPhone's own question comes up once, after the first throw: ${answer}`, async ({ page, isMobile }) => {
++    // Until the visitor says yes, an iPhone reports nothing. It turns a question down if it doesn't count the touch.
++    await page.addInitScript((reply) => {
++      const state = { asked: 0, refusals: 1, allowed: false };
++      Object.assign(window, { state });
++      addEventListener("deviceorientation", (event) => state.allowed || event.stopImmediatePropagation(), { capture: true });
++      Object.assign(DeviceOrientationEvent, {
++        requestPermission: () => {
++          if (state.refusals-- > 0) return Promise.reject(new DOMException("", "NotAllowedError"));
++          state.asked++;
++          state.allowed = reply === "granted";
++          return Promise.resolve(reply);
++        },
++      });
++    }, answer);
++    const asked = () => page.evaluate(() => (window as unknown as { state: { asked: number } }).state.asked);
++    await open(page);
++    await toFoot(page);
++    await settled(page);
++    const lozenge = page.getByRole("link", { name: "Index", exact: true }).and(page.locator(".loz"));
++    await lozenge.evaluate((el) => (el.style.zIndex = "9"));
++    const tap = async () => {
++      const { x, y } = await middle(lozenge);
++      await page.mouse.click(x, y);
++      await settled(page);
++    };
++    await tap();
++    expect(await asked()).toBe(0); // playing with one tap doesn't bring it up
++    const { x, y } = await middle(lozenge);
++    const way = x > page.viewportSize()!.width / 2 ? -1 : 1;
++    await flick(page, Array.from({ length: 6 }, (_, i) => ({ x: x + way * 12 * i, y: y - 12 * i })));
++    await settled(page);
++    await tap();
++    expect(await asked()).toBe(isMobile ? 1 : 0); // computers have nothing to feel
++    await tap();
++    expect(await asked()).toBe(isMobile ? 1 : 0);
++    if (!isMobile) return;
++    await hold(page, 60, 0);
++    const before = mean((await middles(page)).map(({ x }) => x));
++    await hold(page, 10, before > page.viewportSize()!.width / 2 ? -80 : 80);
++    await page.waitForTimeout(1500);
++    const shifted = Math.abs(mean((await middles(page)).map(({ x }) => x)) - before);
++    if (answer === "granted") expect(shifted).toBeGreaterThan(20);
++    else expect(shifted).toBeLessThan(2);
++  });
++}
++
+ for (const width of [320, 390, 1000, 1440]) {
+   test(`the title is the last thing on the page, with the copyright on its baseline at ${width}px`, async ({ page }) => {
+     await page.setViewportSize({ width, height: 900 });
+@@ -270,6 +377,11 @@ test("reduced motion: the lozenges stand still in rows, and one click opens them
+     expect(a.bottom).toBeLessThanOrEqual(title.y + 1);
+     expect(boxes.slice(i + 1).some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).toBe(false);
+   }
++  // Nor do they follow the phone.
++  await hold(page, 60, 0);
++  await hold(page, 10, 80);
++  await page.waitForTimeout(500);
++  expect(await page.locator(".loz").evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map(({ left, right, top, bottom }) => ({ left, right, top, bottom })))).toEqual(boxes);
+   await page.getByRole("button", { name: "Back to the top" }).click();
+   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+ });
+diff --git a/types/matter-js.d.ts b/types/matter-js.d.ts
+index 1da8ff9..9d48810 100644
+--- a/types/matter-js.d.ts
++++ b/types/matter-js.d.ts
+@@ -6,9 +6,10 @@ declare module "matter-js" {
+     velocity: Vector;
+     angle: number;
+     bounds: { min: Vector; max: Vector };
++    isSleeping: boolean;
+   };
+   export type Constraint = { pointA: Vector };
+-  export type Engine = { world: World };
++  export type Engine = { world: World; gravity: Vector };
+   type World = { readonly world: unique symbol };
+   type Options = {
+     isStatic?: boolean;
