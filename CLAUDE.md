@@ -17,7 +17,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 
 ## Freddy's rules
 
-1. Keep four things as plain text files beside the code: what it's for, the rules, what we decided and why, and what's next. Use files that already exist.
+1. Keep four things as plain text files beside the code: what it's for, the rules, what we decided and why, and what's next. Use files that already exist. Never put passwords, keys or private details in the project's files, code or saved history. Private details include home addresses, personal phone numbers, money, health, and client information that isn't already public. Contact details Freddy has chosen to show on the website are fine.
 2. Every GitHub project Freddy owns needs an automatic copy on his GitLab. Never do this with work or client projects.
 3. Don't delete Freddy's files for good. Check the folder first, then move them to a "delete me" folder for him to empty.
 4. Work on copies of footage, photos and other originals. Never touch backups.
