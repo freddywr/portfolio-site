@@ -1,0 +1,49 @@
+# Copies this project to GitLab each time work is saved to the main version.
+# It only adds. It never deletes or overwrites what is already on GitLab.
+name: Spare copy
+
+on:
+  push:
+    branches: [main]
+    tags: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spare-copy
+  cancel-in-progress: false
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Copy to GitLab and check it arrived
+        env:
+          GITLAB_USERNAME: freddyraistrick
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          PROJECT: ${{ github.event.repository.name }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GITLAB_TOKEN" ]; then
+            echo "::error::The GITLAB_TOKEN secret is missing, so nothing was copied."
+            exit 1
+          fi
+          url="https://gitlab.com/$GITLAB_USERNAME/$PROJECT.git"
+          git config credential.helper '!f() { echo username=oauth2; echo "password=$GITLAB_TOKEN"; }; f'
+          export GIT_TERMINAL_PROMPT=0
+          git push "$url" refs/remotes/origin/main:refs/heads/main
+          git push "$url" --tags
+          here=$(git rev-parse refs/remotes/origin/main)
+          there=$(git ls-remote "$url" refs/heads/main | cut -f1)
+          if [ "$here" != "$there" ]; then
+            echo "::error::GitLab does not match GitHub, so the spare copy is out of date."
+            exit 1
+          fi
+          echo "GitLab now matches GitHub at $here"

@@ -13,6 +13,7 @@ Design reference: SLAPS (slapscreative.com) first, then Outsider (outsider.tv) a
 - Don't claim a capability or fact that hasn't been verified. Mark unconfirmed things UNCONFIRMED.
 - Read `docs/LESSONS.md` and `docs/DONT-PROPOSE.md` at the start of every session.
 - Only one Claude session works in this repo at a time.
+- Spare copy (Fred, 28 Dec): `.github/workflows/spare-copy.yml` copies `main` and tags to a private project on Fred's GitLab (`freddyraistrick`) each time `main` changes. The token lives only in the GitHub secret `GITLAB_TOKEN`, never in a file or in chat. It only adds: if GitLab refuses a copy, find out why, never force it. What's still to do is in `docs/NEXT.md`.
 
 ## Design rules (measured from the inspo sites, Dec 2026)
 - Corner radius: 0 everywhere. No pills, no rounded buttons, no cards. A few round things only. First, the light/dark button in the header: a ring with one half filled, which turns 180 degrees (Fred, 26 Dec; it replaced the pill switch). Second, the red dot on Cardiff in the dot strip. Third: the messages over Fred's headshot on About are liquid glass text bubbles, 18px corners (Fred, 22 Dec). Other exception: the About page copies the old site's About cards almost exactly (Fred, 21 Dec): same 3 columns, card order, sizes and contents, 1px borders, square corners. 2 columns at tablet, 1 on phones.
